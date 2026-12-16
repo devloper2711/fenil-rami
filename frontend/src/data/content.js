@@ -9,11 +9,11 @@ import portraitMobileImg from '../assets/fenil-mobile.webp'
  */
 
 export const siteMeta = {
-  title: 'Fenil Rami — Python Backend & Full Stack Developer',
+  title: 'Fenil Rami | Full Stack Developer - Python, Django & React',
   description:
-    'Portfolio of Fenil Rami, a Python Backend & Full Stack Developer from Ahmedabad, India building scalable web apps, ERP systems, and API-driven products with Django and React.',
-  url: 'https://fenilrami.com', // TODO: Update with your deployed production URL
-  ogImage: '/og-image.png',
+    'Fenil Rami is a Full Stack Developer from Ahmedabad, India building scalable web apps, ERP systems, and APIs with Python, Django, and React.',
+  url: 'https://fenil-rami.vercel.app',
+  ogImage: 'https://fenil-rami.vercel.app/og-image.png',
 }
 
 export const introContent = {

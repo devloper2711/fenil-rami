@@ -24,26 +24,26 @@ export default function Resume() {
   return (
     <>
       <Helmet>
-        <title>Resume - Fenil Rami</title>
+        <title>Resume | Fenil Rami</title>
         <meta
           name="description"
           content="Professional resume of Fenil Rami, Python Backend and Full Stack Developer (Django, React, PostgreSQL)."
         />
-        <link rel="canonical" href="https://fenilrami.com/resume" />
-        <meta property="og:title" content="Resume - Fenil Rami" />
+        <link rel="canonical" href="https://fenil-rami.vercel.app/resume" />
+        <meta property="og:title" content="Resume | Fenil Rami" />
         <meta
           property="og:description"
           content="Professional resume of Fenil Rami, Python Backend and Full Stack Developer (Django, React, PostgreSQL)."
         />
-        <meta property="og:url" content="https://fenilrami.com/resume" />
-        <meta property="og:image" content="https://fenilrami.com/og-image.png" />
+        <meta property="og:url" content="https://fenil-rami.vercel.app/resume" />
+        <meta property="og:image" content="https://fenil-rami.vercel.app/og-image.png" />
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content="Resume - Fenil Rami" />
+        <meta name="twitter:title" content="Resume | Fenil Rami" />
         <meta
           name="twitter:description"
           content="Professional resume of Fenil Rami, Python Backend and Full Stack Developer (Django, React, PostgreSQL)."
         />
-        <meta name="twitter:image" content="https://fenilrami.com/og-image.png" />
+        <meta name="twitter:image" content="https://fenil-rami.vercel.app/og-image.png" />
       </Helmet>
 
       {/* Screen toolbar (hidden in print) */}

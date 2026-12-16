@@ -78,10 +78,12 @@ export default function ProjectDetail() {
   return (
     <>
       <Helmet>
-        <title>{project.title} — Fenil Rami</title>
+        <title>{project.title} | Fenil Rami</title>
         <meta name="description" content={project.oneLiner} />
-        <meta property="og:title" content={`${project.title} — Fenil Rami`} />
+        <link rel="canonical" href={`${siteMeta.url}/projects/${project.slug}`} />
+        <meta property="og:title" content={`${project.title} | Fenil Rami`} />
         <meta property="og:description" content={project.oneLiner} />
+        <meta property="og:url" content={`${siteMeta.url}/projects/${project.slug}`} />
         <meta property="og:image" content={siteMeta.ogImage} />
       </Helmet>
 

@@ -35,12 +35,14 @@ export default function Projects() {
   return (
     <>
       <Helmet>
-        <title>Projects — Fenil Rami</title>
+        <title>Projects | Fenil Rami</title>
         <meta
           name="description"
-          content="Explore all projects built by Fenil Rami across Python, Django, React.js, ERP systems, HRMS, and AI automation."
+          content="Explore software projects built by Fenil Rami across Python, Django, React.js, ERP systems, and HRMS workflows."
         />
-        <meta property="og:title" content="Projects — Fenil Rami" />
+        <link rel="canonical" href={`${siteMeta.url}/projects`} />
+        <meta property="og:title" content="Projects | Fenil Rami" />
+        <meta property="og:url" content={`${siteMeta.url}/projects`} />
         <meta property="og:image" content={siteMeta.ogImage} />
       </Helmet>
 

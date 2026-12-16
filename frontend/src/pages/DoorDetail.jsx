@@ -42,10 +42,12 @@ export default function DoorDetail() {
   return (
     <>
       <Helmet>
-        <title>{door.title} — Fenil Rami</title>
+        <title>{door.title} | Fenil Rami</title>
         <meta name="description" content={door.description} />
-        <meta property="og:title" content={`${door.title} — Fenil Rami`} />
+        <link rel="canonical" href={`${siteMeta.url}/doors/${door.slug}`} />
+        <meta property="og:title" content={`${door.title} | Fenil Rami`} />
         <meta property="og:description" content={door.description} />
+        <meta property="og:url" content={`${siteMeta.url}/doors/${door.slug}`} />
         <meta property="og:image" content={siteMeta.ogImage} />
       </Helmet>
 

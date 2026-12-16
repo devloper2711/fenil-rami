@@ -67,8 +67,10 @@ export default function Home() {
       <Helmet>
         <title>{siteMeta.title}</title>
         <meta name="description" content={siteMeta.description} />
+        <link rel="canonical" href={`${siteMeta.url}/`} />
         <meta property="og:title" content={siteMeta.title} />
         <meta property="og:description" content={siteMeta.description} />
+        <meta property="og:url" content={`${siteMeta.url}/`} />
         <meta property="og:image" content={siteMeta.ogImage} />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={siteMeta.title} />

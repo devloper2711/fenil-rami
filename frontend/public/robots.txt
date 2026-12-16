@@ -1,7 +1,7 @@
-# robots.txt for Fenil Rami Portfolio
+# robots.txt for Fenil Rami
 User-agent: *
 Allow: /
 Disallow: /api/
 Disallow: /admin/
 
-Sitemap: https://fenilrami.com/sitemap.xml
+Sitemap: https://fenil-rami.vercel.app/sitemap.xml

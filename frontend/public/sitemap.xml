@@ -1,38 +1,98 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://fenilrami.com/</loc>
-    <lastmod>2026-11-02</lastmod>
+    <loc>https://fenil-rami.vercel.app/</loc>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://fenilrami.com/projects</loc>
-    <lastmod>2026-11-02</lastmod>
+    <loc>https://fenil-rami.vercel.app/doors/backend</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://fenil-rami.vercel.app/doors/frontend</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://fenil-rami.vercel.app/doors/erp</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://fenil-rami.vercel.app/doors/ai</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://fenil-rami.vercel.app/projects</loc>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://fenilrami.com/projects/cmhp-pharma-erp</loc>
-    <lastmod>2026-11-02</lastmod>
+    <loc>https://fenil-rami.vercel.app/projects/ai-voice-sales-agent-lead-gen</loc>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fenilrami.com/projects/hr-university</loc>
-    <lastmod>2026-11-02</lastmod>
+    <loc>https://fenil-rami.vercel.app/projects/cmhp-pharma-erp</loc>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fenilrami.com/projects/interior-design-studio</loc>
-    <lastmod>2026-11-02</lastmod>
+    <loc>https://fenil-rami.vercel.app/projects/hr-university-website</loc>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fenilrami.com/resume</loc>
-    <lastmod>2026-11-02</lastmod>
+    <loc>https://fenil-rami.vercel.app/projects/interior-design-studio</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://fenil-rami.vercel.app/projects/hrms-platform</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://fenil-rami.vercel.app/projects/portfolio-website</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://fenil-rami.vercel.app/projects/plus-one</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://fenil-rami.vercel.app/projects/zem-1-studio</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://fenil-rami.vercel.app/projects/django-practice-apps</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://fenil-rami.vercel.app/resume</loc>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>

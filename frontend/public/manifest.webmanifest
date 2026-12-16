@@ -1,11 +1,11 @@
 {
-  "name": "Fenil Rami - Python Backend & Full Stack Developer",
+  "name": "Fenil Rami",
   "short_name": "Fenil Rami",
-  "description": "Portfolio of Fenil Rami, Python Backend & Full Stack Developer building enterprise web apps with Django and React.",
+  "description": "Fenil Rami — Python Backend & Full Stack Developer from Ahmedabad, India building scalable web applications with Django and React.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0B0E14",
-  "theme_color": "#0B0E14",
+  "background_color": "#0E1424",
+  "theme_color": "#0E1424",
   "orientation": "portrait",
   "icons": [
     {
