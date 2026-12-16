@@ -4,8 +4,8 @@
   "description": "Fenil Rami — Python Backend & Full Stack Developer from Ahmedabad, India building scalable web applications with Django and React.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0E1424",
-  "theme_color": "#0E1424",
+  "background_color": "#000B0E",
+  "theme_color": "#000B0E",
   "orientation": "portrait",
   "icons": [
     {

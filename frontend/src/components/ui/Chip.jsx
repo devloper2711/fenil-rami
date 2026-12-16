@@ -3,24 +3,59 @@ import clsx from 'clsx'
 
 const ACCENT_CHIP_STYLES = {
   backend: {
-    backgroundColor: 'var(--primary-soft)',
-    borderColor: 'var(--primary-border)',
-    color: 'var(--primary-strong)',
+    backgroundColor: 'var(--card-blue-soft)',
+    borderColor: 'var(--card-blue-border)',
+    color: 'var(--card-blue-ink)',
+  },
+  blue: {
+    backgroundColor: 'var(--card-blue-soft)',
+    borderColor: 'var(--card-blue-border)',
+    color: 'var(--card-blue-ink)',
   },
   frontend: {
-    backgroundColor: 'var(--primary-soft)',
-    borderColor: 'var(--primary-border)',
-    color: 'var(--primary-strong)',
+    backgroundColor: 'var(--card-violet-soft)',
+    borderColor: 'var(--card-violet-border)',
+    color: 'var(--card-violet-ink)',
+  },
+  violet: {
+    backgroundColor: 'var(--card-violet-soft)',
+    borderColor: 'var(--card-violet-border)',
+    color: 'var(--card-violet-ink)',
   },
   erp: {
-    backgroundColor: 'var(--cream)',
-    borderColor: 'var(--cream-border)',
-    color: 'var(--text)',
+    backgroundColor: 'var(--card-emerald-soft)',
+    borderColor: 'var(--card-emerald-border)',
+    color: 'var(--card-emerald-ink)',
+  },
+  emerald: {
+    backgroundColor: 'var(--card-emerald-soft)',
+    borderColor: 'var(--card-emerald-border)',
+    color: 'var(--card-emerald-ink)',
   },
   ai: {
-    backgroundColor: 'var(--accent-soft)',
-    borderColor: 'var(--accent-border)',
-    color: 'var(--accent-strong)',
+    backgroundColor: 'var(--card-coral-soft)',
+    borderColor: 'var(--card-coral-border)',
+    color: 'var(--card-coral-ink)',
+  },
+  coral: {
+    backgroundColor: 'var(--card-coral-soft)',
+    borderColor: 'var(--card-coral-border)',
+    color: 'var(--card-coral-ink)',
+  },
+  amber: {
+    backgroundColor: 'var(--card-amber-soft)',
+    borderColor: 'var(--card-amber-border)',
+    color: 'var(--card-amber-ink)',
+  },
+  sky: {
+    backgroundColor: 'var(--card-sky-soft)',
+    borderColor: 'var(--card-sky-border)',
+    color: 'var(--card-sky-ink)',
+  },
+  rose: {
+    backgroundColor: 'var(--card-rose-soft)',
+    borderColor: 'var(--card-rose-border)',
+    color: 'var(--card-rose-ink)',
   },
 }
 
@@ -59,8 +94,8 @@ export function Chip({
       )}
       <span className="md:truncate max-md:whitespace-normal max-md:text-left max-md:leading-tight font-medium">{children}</span>
       {level && (
-        <span className="ml-1 text-[10px] uppercase tracking-wider text-text-muted border-l border-border pl-1.5 font-sans">
-          {level}
+        <span className="opacity-70 text-[10px] tracking-wider uppercase shrink-0">
+          · {level}
         </span>
       )}
     </span>

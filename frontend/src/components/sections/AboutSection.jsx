@@ -9,24 +9,28 @@ import { scrollToSection } from '../layout/Layout'
 
 const HIGHLIGHT_STYLES = {
   backend: {
-    bg: 'var(--primary-soft)',
-    border: 'var(--primary-border)',
-    text: 'var(--primary-strong)',
+    bg: 'var(--card-blue-soft)',
+    border: 'var(--card-blue-border)',
+    text: 'var(--card-blue-ink)',
+    cardBg: 'linear-gradient(150deg, var(--card-blue-soft) 0%, var(--surface) 72%)',
   },
   frontend: {
-    bg: 'var(--primary-soft)',
-    border: 'var(--primary-border)',
-    text: 'var(--primary-strong)',
+    bg: 'var(--card-violet-soft)',
+    border: 'var(--card-violet-border)',
+    text: 'var(--card-violet-ink)',
+    cardBg: 'linear-gradient(150deg, var(--card-violet-soft) 0%, var(--surface) 72%)',
   },
   erp: {
-    bg: 'var(--cream)',
-    border: 'var(--cream-border)',
-    text: 'var(--text)',
+    bg: 'var(--card-emerald-soft)',
+    border: 'var(--card-emerald-border)',
+    text: 'var(--card-emerald-ink)',
+    cardBg: 'linear-gradient(150deg, var(--card-emerald-soft) 0%, var(--surface) 72%)',
   },
   ai: {
-    bg: 'var(--accent-soft)',
-    border: 'var(--accent-border)',
-    text: 'var(--accent-strong)',
+    bg: 'var(--card-coral-soft)',
+    border: 'var(--card-coral-border)',
+    text: 'var(--card-coral-ink)',
+    cardBg: 'linear-gradient(150deg, var(--card-coral-soft) 0%, var(--surface) 72%)',
   },
 }
 
@@ -113,7 +117,11 @@ export function AboutSection() {
               return (
                 <Card
                   key={item.id}
-                  className="p-5 max-md:p-3 max-md:rounded-2xl min-w-0 flex flex-col justify-between bg-[var(--cream)] border-[var(--cream-border)]"
+                  className="p-5 max-md:p-3 max-md:rounded-2xl min-w-0 flex flex-col justify-between"
+                  style={{
+                    backgroundImage: style.cardBg,
+                    borderColor: style.border,
+                  }}
                 >
                   <div>
                     <span
@@ -154,19 +162,19 @@ export function AboutSection() {
           {/* Count-Up Stats Strip (2 columns on mobile <= 767px) */}
           <div className="grid grid-cols-2 sm:grid-cols-4 max-md:gap-2.5 gap-3">
             {portfolioStats.map((stat) => {
-              const valueColor =
-                stat.accentKey === 'ai' ? 'var(--accent-strong)' : 'var(--primary-strong)'
-              const isCreamCard = stat.accentKey === 'erp'
+              const statPalette = HIGHLIGHT_STYLES[stat.accentKey] || HIGHLIGHT_STYLES.backend
               return (
                 <Card
                   key={stat.id}
-                  className={`p-4 max-md:p-3 max-md:rounded-2xl min-w-0 text-left ${
-                    isCreamCard ? 'bg-[var(--cream)] border-[var(--cream-border)]' : ''
-                  }`}
+                  className="p-4 max-md:p-3 max-md:rounded-2xl min-w-0 text-left"
+                  style={{
+                    backgroundImage: statPalette.cardBg,
+                    borderColor: statPalette.border,
+                  }}
                 >
                   <div
                     className="font-heading text-2xl sm:text-3xl max-md:text-xl font-extrabold tracking-tight tabular-nums"
-                    style={{ color: valueColor }}
+                    style={{ color: statPalette.text }}
                   >
                     <Counter target={stat.value} suffix={stat.suffix} duration={1500} />
                   </div>

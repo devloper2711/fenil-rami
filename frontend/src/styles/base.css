@@ -20,6 +20,27 @@
   html {
     background-color: var(--bg);
     overflow-x: clip;
+    scrollbar-color: var(--bg-3) var(--bg-0);
+    scrollbar-width: thin;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--bg-0);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--bg-3);
+    border-radius: 9999px;
+    border: 2px solid var(--bg-0);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--primary);
   }
 
   body {
@@ -63,6 +84,37 @@
 /* Smooth theme transition across surfaces and borders */
 .theme-transition {
   transition: background-color 300ms ease, color 300ms ease, border-color 300ms ease, box-shadow 300ms ease;
+}
+
+/* Continuous dark-teal ambient corner glows (--glow-1 / --glow-2) */
+.dark-ambient-bg {
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .dark-ambient-bg {
+    opacity: 1;
+    background-image:
+      radial-gradient(60% 52% at 96% 4%, color-mix(in srgb, var(--glow-2) 24%, transparent) 0%, transparent 72%),
+      radial-gradient(56% 50% at 4% 96%, color-mix(in srgb, var(--glow-1) 28%, transparent) 0%, transparent 72%),
+      radial-gradient(52% 48% at 96% 96%, color-mix(in srgb, var(--glow-2) 20%, transparent) 0%, transparent 72%);
+  }
+}
+
+html[data-theme='dark'] .dark-ambient-bg {
+  opacity: 1;
+  background-image:
+    radial-gradient(60% 52% at 96% 4%, color-mix(in srgb, var(--glow-2) 24%, transparent) 0%, transparent 72%),
+    radial-gradient(56% 50% at 4% 96%, color-mix(in srgb, var(--glow-1) 28%, transparent) 0%, transparent 72%),
+    radial-gradient(52% 48% at 96% 96%, color-mix(in srgb, var(--glow-2) 20%, transparent) 0%, transparent 72%);
+}
+
+html[data-theme='dark'] .section-teal-wash,
+html[data-theme='dark'] main section:nth-of-type(even) {
+  background-image:
+    radial-gradient(50% 60% at 4% 18%, color-mix(in srgb, var(--glow-1) 14%, transparent) 0%, transparent 70%),
+    radial-gradient(48% 58% at 96% 85%, color-mix(in srgb, var(--glow-2) 12%, transparent) 0%, transparent 72%);
 }
 
 /* Clean navbar backdrop */
@@ -292,7 +344,7 @@ dialog:modal {
 dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background: rgba(11, 13, 18, 0.68);
+  background: color-mix(in srgb, var(--bg-0) 78%, transparent);
   backdrop-filter: blur(6px);
 }
 

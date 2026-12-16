@@ -40,8 +40,8 @@ export function DeveloperDeskFallback({
   }, [reducedMotion])
 
   const visibleCode = FULL_CODE.slice(0, Math.min(typedLen, FULL_CODE.length))
-  const wallBg = isDark ? '#0E1424' : '#EDF2FD'
-  const wallAccent = isDark ? '#161E33' : '#DDE3EF'
+  const wallBg = isDark ? '#031318' : '#EDF2FD'
+  const wallAccent = isDark ? '#092028' : '#DDE3EF'
   const woodTop = isDark ? '#4E392C' : '#B98A63'
   const woodEdge = isDark ? '#35261D' : '#8D6442'
 

@@ -37,7 +37,7 @@ function applyThemeToDOM(resolvedTheme, hasExplicitOverride) {
 
   const tcMeta = document.getElementById('theme-color-meta')
   if (tcMeta) {
-    tcMeta.setAttribute('content', resolvedTheme === 'dark' ? '#0E1424' : '#F6F8FC')
+    tcMeta.setAttribute('content', resolvedTheme === 'dark' ? '#000B0E' : '#F6F8FC')
   }
 }
 

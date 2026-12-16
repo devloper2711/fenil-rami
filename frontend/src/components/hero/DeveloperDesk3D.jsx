@@ -495,7 +495,7 @@ function DeskSceneContent({
     )
   })
 
-  const wallColor = isDark ? '#0E1424' : '#EDF1FA'
+  const wallColor = isDark ? '#031318' : '#EDF1FA'
   const deskWoodColor = isDark ? '#4E392C' : '#B98A63'
   const deskTrimColor = isDark ? '#35261D' : '#8D6442'
   const shelfWoodColor = isDark ? '#423127' : '#A67852'

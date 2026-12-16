@@ -238,41 +238,6 @@ export function HeroSection() {
             }
             className="relative z-20 w-full lg:w-[46%] xl:w-[44%] flex flex-col items-start text-left"
           >
-            {/* Small top tag with blue dot + recruiter status pill */}
-            <div className="mb-5 max-md:mb-3 flex flex-wrap items-center gap-2.5 max-md:gap-2">
-              <span
-                className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full border font-mono text-[11px] uppercase tracking-[0.2em] font-semibold"
-                style={{
-                  backgroundColor: 'var(--primary-soft)',
-                  borderColor: 'var(--primary-border)',
-                  color: 'var(--primary-strong)',
-                }}
-              >
-                <span
-                  className="w-2 h-2 rounded-full"
-                  style={{ backgroundColor: 'var(--primary-bright)' }}
-                  aria-hidden="true"
-                />
-                {profile.topTag}
-              </span>
-
-              <span
-                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border font-mono text-[11px] font-medium"
-                style={{
-                  backgroundColor: 'var(--accent-soft)',
-                  borderColor: 'var(--accent-border)',
-                  color: 'var(--accent-strong)',
-                }}
-              >
-                <span
-                  className="w-1.5 h-1.5 rounded-full"
-                  style={{ backgroundColor: 'var(--accent)' }}
-                  aria-hidden="true"
-                />
-                {profile.recruiterBadge}
-              </span>
-            </div>
-
             {/* Headline: "Hi, I'm Fenil." + "I am a" + tilted role tag */}
             <div className="w-full mb-5 max-md:mb-3.5">
               <h1 className="font-heading font-extrabold tracking-[-0.035em] text-text leading-[1.04] max-md:text-[clamp(26px,8vw,34px)] max-md:leading-[1.08]">
@@ -476,7 +441,7 @@ export function HeroSection() {
                 className="pointer-events-none absolute inset-0 z-10 rounded-[28px]"
                 style={{
                   boxShadow: isDark
-                    ? 'inset 0 0 64px rgba(14, 20, 36, 0.58)'
+                    ? 'inset 0 0 64px rgba(0, 11, 14, 0.62)'
                     : 'inset 0 0 48px rgba(246, 248, 252, 0.48)',
                 }}
               />

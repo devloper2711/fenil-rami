@@ -10,6 +10,10 @@ export default {
       colors: {
         bg: {
           DEFAULT: 'var(--bg)',
+          0: 'var(--bg-0)',
+          1: 'var(--bg-1)',
+          2: 'var(--bg-2)',
+          3: 'var(--bg-3)',
           elevated: 'var(--surface-2)',
         },
         surface: {
@@ -24,8 +28,15 @@ export default {
         },
         text: {
           DEFAULT: 'var(--text)',
-          muted: 'var(--muted)',
-          subtle: 'var(--muted)',
+          2: 'var(--text-2)',
+          muted: 'var(--text-muted)',
+          subtle: 'var(--text-muted)',
+        },
+        teal: {
+          300: 'var(--teal-300)',
+          400: 'var(--teal-400)',
+          500: 'var(--teal-500)',
+          700: 'var(--teal-700)',
         },
         primary: {
           DEFAULT: 'var(--primary)',

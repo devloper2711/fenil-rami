@@ -108,6 +108,9 @@ export function Layout() {
 
   return (
     <div className="relative min-h-[100dvh] flex flex-col bg-bg text-text overflow-x-clip theme-transition">
+      {/* Continuous near-black teal radial corner glows in dark theme */}
+      <div aria-hidden="true" className="dark-ambient-bg pointer-events-none fixed inset-0 z-0" />
+
       {/* Cinematic Intro Overlay (renders synchronously on first paint) */}
       <IntroScreen />
 
