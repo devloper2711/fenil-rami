@@ -7,7 +7,6 @@ import {
   LuNetwork,
   LuUsers,
   LuKanban,
-  LuSparkles,
   LuShieldCheck,
   LuCode,
   LuLayers,

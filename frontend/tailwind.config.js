@@ -1,52 +1,60 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   content: [
-    "./index.html",
-    "./src/**/*.{js,ts,jsx,tsx}",
+    './index.html',
+    './src/**/*.{js,ts,jsx,tsx}',
   ],
   darkMode: 'class',
   theme: {
     extend: {
       colors: {
         bg: {
-          DEFAULT: 'var(--color-bg)',
-          elevated: 'var(--color-bg-elevated)',
+          DEFAULT: 'var(--bg)',
+          elevated: 'var(--surface-2)',
         },
         surface: {
-          DEFAULT: 'var(--color-surface)',
-          2: 'var(--color-surface-2)',
+          DEFAULT: 'var(--surface)',
+          2: 'var(--surface-2)',
+          cream: 'var(--cream)',
         },
         border: {
-          DEFAULT: 'var(--color-border)',
-          strong: 'var(--color-border-strong)',
+          DEFAULT: 'var(--border)',
+          strong: 'var(--border-strong)',
+          cream: 'var(--cream-border)',
         },
         text: {
-          DEFAULT: 'var(--color-text)',
-          muted: 'var(--color-text-muted)',
-          subtle: 'var(--color-text-subtle)',
+          DEFAULT: 'var(--text)',
+          muted: 'var(--muted)',
+          subtle: 'var(--muted)',
+        },
+        primary: {
+          DEFAULT: 'var(--primary)',
+          strong: 'var(--primary-strong)',
+          bright: 'var(--primary-bright)',
+          soft: 'var(--primary-soft)',
+          text: 'var(--primary-text)',
         },
         accent: {
-          1: 'var(--color-accent-1)',
-          2: 'var(--color-accent-2)',
+          DEFAULT: 'var(--accent)',
+          strong: 'var(--accent-strong)',
+          soft: 'var(--accent-soft)',
         },
-        success: 'var(--color-success)',
-        warning: 'var(--color-warning)',
+        success: 'var(--primary)',
+        warning: 'var(--accent-strong)',
         danger: 'var(--color-danger)',
       },
       fontFamily: {
-        heading: ['Sora', 'sans-serif'],
-        sans: ['Inter', 'sans-serif'],
+        heading: ['"Plus Jakarta Sans"', 'sans-serif'],
+        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'monospace'],
       },
       borderRadius: {
-        card: '20px',
-        btn: '12px',
+        card: '22px',
+        box: '16px',
+        btn: '9999px',
       },
       maxWidth: {
         container: '1200px',
-      },
-      animation: {
-        'pulse-subtle': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
       },
     },
   },

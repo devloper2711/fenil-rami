@@ -1,202 +1,178 @@
-import React, { useState, useMemo } from 'react'
-import { useParams, Link, Navigate } from 'react-router-dom'
+import React, { useState, useMemo, lazy, Suspense } from 'react'
+import { useParams, useLocation, Link, Navigate } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
 import {
   LuArrowLeft,
   LuArrowRight,
-  LuImage,
   LuExternalLink,
-  LuInfo,
-  LuUser,
-  LuLayers,
-  LuZoomIn,
+  LuCircleCheck,
+  LuMonitor,
+  LuLock,
 } from 'react-icons/lu'
 import { SiGithub } from 'react-icons/si'
-import { useProject, useProjects } from '../hooks/usePortfolio'
+import { doorAccentStyles, projects, siteMeta } from '../data/content'
 import { Container } from '../components/ui/Container'
 import { Card } from '../components/ui/Card'
-import { Badge } from '../components/ui/Badge'
 import { Chip } from '../components/ui/Chip'
 import { Button } from '../components/ui/Button'
-import { Skeleton } from '../components/ui/Skeleton'
-import { TechIcon } from '../components/ui/TechIcon'
-import { Lightbox } from '../components/ui/Lightbox'
+const Lightbox = lazy(() =>
+  import('../components/ui/Lightbox').then((m) => ({ default: m.Lightbox }))
+)
+
+const LEGACY_SLUG_ALIASES = {
+  'ai-voice-sales-agent': 'ai-voice-sales-agent-lead-gen',
+  'ai-leads-generation': 'ai-voice-sales-agent-lead-gen',
+  'university-management-system': 'hr-university-website',
+}
 
 export default function ProjectDetail() {
   const { slug } = useParams()
-  const { data: project, isLoading, error } = useProject(slug)
-  const { data: allProjects = [] } = useProjects()
+  const location = useLocation()
+  const [imgError, setImgError] = useState(false)
   const [lightboxOpen, setLightboxOpen] = useState(false)
-  const [activeImageIndex, setActiveImageIndex] = useState(0)
+  const [lightboxIdx, setLightboxIdx] = useState(0)
 
-  const openLightbox = (index) => {
-    setActiveImageIndex(index)
-    setLightboxOpen(true)
-  }
+  const resolvedSlug = LEGACY_SLUG_ALIASES[slug] || slug
 
-  // Calculate Previous and Next project links
-  const { prevProject, nextProject } = useMemo(() => {
-    if (!allProjects.length || !project) return { prevProject: null, nextProject: null }
-    const currentIndex = allProjects.findIndex((p) => p.slug === project.slug)
-    if (currentIndex === -1) return { prevProject: null, nextProject: null }
+  const fromDoor = location.state?.fromDoor || null
+  const fromDoorTitle = location.state?.fromDoorTitle || null
+  const backToDoorsHref = fromDoor ? `/doors/${fromDoor}` : '/#doors'
 
-    const prev = currentIndex > 0 ? allProjects[currentIndex - 1] : null
-    const next = currentIndex < allProjects.length - 1 ? allProjects[currentIndex + 1] : null
-    return { prevProject: prev, nextProject: next }
-  }, [allProjects, project])
+  const { project, nextProject } = useMemo(() => {
+    const idx = projects.findIndex((p) => p.slug === resolvedSlug)
+    if (idx === -1) return { project: null, nextProject: null }
+    const next = projects[(idx + 1) % projects.length]
+    return {
+      project: projects[idx],
+      nextProject: next && next.slug !== projects[idx].slug ? next : null,
+    }
+  }, [resolvedSlug])
 
-  if (isLoading) {
-    return (
-      <Container className="py-20 space-y-8">
-        <Skeleton className="h-6 w-48 rounded-lg" />
-        <Skeleton className="h-16 w-3/4 rounded-xl" />
-        <Skeleton className="h-6 w-1/2 rounded-lg" />
-        <Skeleton className="h-72 w-full rounded-2xl" />
-      </Container>
-    )
-  }
+  const galleryImages = useMemo(() => {
+    if (!project) return []
+    const list = []
+    if (project.screenshot && !imgError) {
+      list.push({ src: project.screenshot, alt: `${project.title} cover`, caption: project.title })
+    }
+    if (Array.isArray(project.gallery)) {
+      project.gallery.forEach((item) => {
+        if (item?.src && item.src !== project.screenshot) {
+          list.push(item)
+        }
+      })
+    }
+    return list
+  }, [project, imgError])
 
-  // Handle 404
-  if (error || !project) {
+  if (!project) {
     return <Navigate to="/404" replace />
   }
 
-  const getStatusVariant = (status) => {
-    if (!status) return 'default'
-    const s = status.toLowerCase()
-    if (s.includes('complete') || s.includes('hand')) return 'success'
-    if (s.includes('progress') || s.includes('dev')) return 'warning'
-    return 'default'
-  }
+  const accent = doorAccentStyles[project.accentKey] || doorAccentStyles.backend
+  const badgeColor =
+    project.accentKey === 'erp' ? 'var(--primary-strong)' : accent.inkVar || accent.cssVar
+  const hasScreenshot = Boolean(project.screenshot) && !imgError
+  const hasLiveUrl = Boolean(project.liveUrl && !project.liveUrl.includes('TODO'))
+  const hasGithubUrl = Boolean(project.githubUrl && !project.githubUrl.includes('TODO'))
 
-    const ogImageUrl = `https://fenilrami.com/og-${project.slug}.png`
-    const pageUrl = `https://fenilrami.com/projects/${project.slug}`
-    const pageTitle = `${project.title} - Fenil Rami`
-    const truncatedDesc = project.oneLiner ? project.oneLiner.slice(0, 150) : ''
+  return (
+    <>
+      <Helmet>
+        <title>{project.title} — Fenil Rami</title>
+        <meta name="description" content={project.oneLiner} />
+        <meta property="og:title" content={`${project.title} — Fenil Rami`} />
+        <meta property="og:description" content={project.oneLiner} />
+        <meta property="og:image" content={siteMeta.ogImage} />
+      </Helmet>
 
-    const projectSchema = {
-      '@context': 'https://schema.org',
-      '@type': 'SoftwareApplication',
-      name: project.title,
-      description: project.oneLiner,
-      applicationCategory: project.type,
-      operatingSystem: 'Web',
-      author: {
-        '@type': 'Person',
-        name: 'Fenil Rami',
-        url: 'https://fenilrami.com/',
-      },
-    }
+      {/* Top Back Bar */}
+      <section className="pt-8 pb-4 border-b border-border">
+        <Container className="flex flex-wrap items-center justify-between gap-4">
+          <Button
+            to={backToDoorsHref}
+            variant="secondary"
+            size="sm"
+            leftIcon={<LuArrowLeft className="w-4 h-4" aria-hidden="true" />}
+          >
+            Back to the doors
+          </Button>
 
-    return (
-      <>
-        <Helmet>
-          <title>{pageTitle}</title>
-          <meta name="description" content={truncatedDesc} />
-          <link rel="canonical" href={pageUrl} />
-          <meta property="og:title" content={pageTitle} />
-          <meta property="og:description" content={truncatedDesc} />
-          <meta property="og:url" content={pageUrl} />
-          <meta property="og:image" content={ogImageUrl} />
-          <meta name="twitter:card" content="summary_large_image" />
-          <meta name="twitter:title" content={pageTitle} />
-          <meta name="twitter:description" content={truncatedDesc} />
-          <meta name="twitter:image" content={ogImageUrl} />
-          <script type="application/ld+json">{JSON.stringify(projectSchema)}</script>
-        </Helmet>
-
-      {/* Breadcrumb & Navigation Back */}
-      <section className="pt-8 pb-4 border-b border-border/60 bg-surface/20">
-        <Container>
-          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs font-mono text-text-subtle mb-4">
-            <Link to="/" className="hover:text-text transition-colors">
-              Home
-            </Link>
-            <span>/</span>
-            <Link to="/projects" className="hover:text-text transition-colors">
-              Projects
-            </Link>
-            <span>/</span>
-            <span className="text-text font-medium truncate max-w-xs">{project.title}</span>
-          </nav>
+          <Link
+            to="/projects"
+            className="font-mono text-xs uppercase tracking-wider text-text-muted hover:text-[var(--primary-strong)] transition-colors"
+          >
+            All Projects &rarr;
+          </Link>
         </Container>
       </section>
 
-      {/* Project Header & Meta */}
-      <section className="py-12 md:py-16 border-b border-border/80">
+      {/* Hero Header leading with role and impact */}
+      <section className="py-12 md:py-16 border-b border-border">
         <Container>
           <div className="max-w-4xl">
-            {/* Type & Status */}
-            <div className="flex flex-wrap items-center gap-3 mb-4">
-              <span className="font-mono text-xs uppercase tracking-wider text-accent-1 dark:text-accent-2 font-semibold">
-                {project.type}
-              </span>
-              <Badge variant={getStatusVariant(project.status)} showDot={true}>
-                {project.status}
-              </Badge>
+            <div className="flex flex-wrap items-center gap-4 mb-6">
+              <div
+                className="w-14 h-14 rounded-2xl border flex items-center justify-center font-heading text-xl font-extrabold shadow-sm"
+                style={{
+                  backgroundColor: accent.tintVar,
+                  borderColor: accent.borderVar,
+                  color: badgeColor,
+                }}
+              >
+                {project.initial}
+              </div>
+
+              <div>
+                <span
+                  className="font-mono text-[11px] uppercase tracking-[0.2em] font-semibold block"
+                  style={{ color: badgeColor }}
+                >
+                  {project.role}
+                </span>
+                <span className="font-mono text-xs text-text-muted">
+                  Rooms: {project.doors?.join(' · ')}
+                </span>
+              </div>
             </div>
 
-            {/* Title */}
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-text mb-4">
+            <h1 className="font-heading text-3xl sm:text-5xl font-extrabold tracking-[-0.035em] text-text mb-5">
               {project.title}
             </h1>
 
-            {/* One-liner */}
-            <p className="text-lg sm:text-xl text-text-muted leading-relaxed mb-8">
+            <p className="text-lg sm:text-xl text-text-muted leading-relaxed mb-7">
               {project.oneLiner}
             </p>
 
-            {/* Meta Row Card */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 p-5 rounded-2xl bg-surface border border-border">
-              <div>
-                <p className="text-xs uppercase font-mono text-text-subtle mb-1 flex items-center gap-1.5">
-                  <LuUser className="w-3.5 h-3.5" aria-hidden="true" />
-                  Role
-                </p>
-                <p className="text-sm font-semibold text-text">{project.role}</p>
-              </div>
-
-              <div>
-                <p className="text-xs uppercase font-mono text-text-subtle mb-1 flex items-center gap-1.5">
-                  <LuLayers className="w-3.5 h-3.5" aria-hidden="true" />
-                  Category
-                </p>
-                <p className="text-sm font-semibold text-text">{project.type}</p>
-              </div>
-
-              <div className="sm:col-span-2">
-                <p className="text-xs uppercase font-mono text-text-subtle mb-1.5">Technologies</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {project.stack?.map((tech) => (
-                    <Chip key={tech} size="sm">
-                      {tech}
-                    </Chip>
-                  ))}
-                </div>
-              </div>
+            {/* Tech Tags */}
+            <div className="flex flex-wrap gap-2 mb-8">
+              {project.stack.map((tech) => (
+                <Chip key={tech} size="md" accentKey={project.accentKey}>
+                  {tech}
+                </Chip>
+              ))}
             </div>
 
-            {/* Live or GitHub Links if present */}
-            {(project.liveUrl || project.githubUrl) && (
-              <div className="flex items-center gap-4 mt-6">
-                {project.liveUrl && (
+            {/* Optional Live & GitHub Buttons (hidden when empty) */}
+            {(hasLiveUrl || hasGithubUrl) && (
+              <div className="flex flex-wrap items-center gap-3">
+                {hasLiveUrl && (
                   <Button
                     href={project.liveUrl}
                     variant="primary"
                     size="md"
                     rightIcon={<LuExternalLink className="w-4 h-4" aria-hidden="true" />}
                   >
-                    Open Live Project
+                    Live Preview
                   </Button>
                 )}
-                {project.githubUrl && (
+                {hasGithubUrl && (
                   <Button
                     href={project.githubUrl}
                     variant="secondary"
                     size="md"
                     leftIcon={<SiGithub className="w-4 h-4" aria-hidden="true" />}
                   >
-                    View Source Code
+                    View on GitHub
                   </Button>
                 )}
               </div>
@@ -205,238 +181,240 @@ export default function ProjectDetail() {
         </Container>
       </section>
 
-      {/* Visual Cover / Screenshots Gallery */}
-      <section className="py-12 md:py-16 bg-surface/30 border-b border-border/80">
+      {/* Laptop / Browser Mockup Frame */}
+      <section className="py-12 md:py-16">
         <Container>
-          <div className="max-w-4xl mx-auto">
-            <div className="flex items-center justify-between mb-6">
-              <div>
-                <span className="text-xs uppercase font-mono tracking-wider text-accent-1 dark:text-accent-2 font-semibold">
-                  Visual Interface Previews
-                </span>
-                <h2 className="text-2xl font-bold text-text mt-1">Application Screenshots</h2>
+          <div className="rounded-[28px] bg-surface border border-border p-3 sm:p-5 shadow-md theme-transition">
+            {/* Browser Top Chrome */}
+            <div className="flex items-center justify-between gap-4 px-3 pb-3.5 border-b border-border">
+              <div className="flex items-center gap-2" aria-hidden="true">
+                <span className="w-2.5 h-2.5 rounded-full bg-text-muted/30" />
+                <span className="w-2.5 h-2.5 rounded-full bg-text-muted/30" />
+                <span className="w-2.5 h-2.5 rounded-full bg-text-muted/30" />
               </div>
-              {project.gallery && project.gallery.length > 0 && (
-                <span className="text-xs font-mono text-text-subtle">
-                  {project.gallery.length} verified {project.gallery.length === 1 ? 'view' : 'views'} (click to zoom)
-                </span>
-              )}
+
+              <div className="px-4 py-1 rounded-full bg-surface-2 border border-border font-mono text-[11px] text-text-muted truncate max-w-xs sm:max-w-md">
+                fenilrami.dev/projects/{project.slug}
+              </div>
+
+              <LuMonitor className="w-4 h-4 text-text-muted hidden sm:block" aria-hidden="true" />
             </div>
 
-            {project.gallery && project.gallery.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {project.gallery.map((img, idx) => (
+            {/* Viewport Body */}
+            <div className="mt-3 rounded-2xl overflow-hidden bg-bg border border-border aspect-[16/9] flex items-center justify-center">
+              {hasScreenshot ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLightboxIdx(0)
+                    setLightboxOpen(true)
+                  }}
+                  aria-label={`Open ${project.title} screenshot gallery`}
+                  className="w-full h-full cursor-zoom-in focus-visible:outline-none"
+                >
+                  <img
+                    src={project.screenshot}
+                    srcSet={
+                      project.screenshot.endsWith('.webp')
+                        ? `${project.screenshot.replace('.webp', '-mobile.webp')} 720w, ${project.screenshot} 1440w`
+                        : undefined
+                    }
+                    sizes="(max-width: 767px) calc(100vw - 48px), 1024px"
+                    width={1440}
+                    height={900}
+                    alt={`${project.title} preview`}
+                    loading="lazy"
+                    decoding="async"
+                    onError={() => setImgError(true)}
+                    className="w-full h-full object-cover object-top"
+                  />
+                </button>
+              ) : (
+                <div className="w-full h-full p-6 sm:p-12 flex flex-col items-center justify-center text-center relative overflow-hidden">
                   <div
-                    key={idx}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => openLightbox(idx)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault()
-                        openLightbox(idx)
-                      }
+                    aria-hidden="true"
+                    className="absolute inset-0 opacity-75"
+                    style={{
+                      background: `radial-gradient(circle at center, ${accent.tintVar}, transparent 68%)`,
                     }}
-                    className="group relative rounded-2xl overflow-hidden border border-border/90 shadow-md bg-surface hover:border-accent-1/60 hover:shadow-xl transition-all cursor-zoom-in text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-1"
-                  >
-                    <div className="relative aspect-[16/10] overflow-hidden bg-surface-2">
-                      <img
-                        src={img.src}
-                        alt={img.alt || `${project.title} screenshot ${idx + 1}`}
-                        width="600"
-                        height="375"
-                        loading="lazy"
-                        decoding="async"
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      />
-                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 text-white">
-                        <span className="p-2.5 rounded-full bg-black/60 border border-white/20 backdrop-blur-sm">
-                          <LuZoomIn className="w-5 h-5" />
-                        </span>
-                        <span className="text-xs font-medium tracking-wide">Click to enlarge</span>
-                      </div>
+                  />
+                  <div className="relative z-10 max-w-md">
+                    <div
+                      className="w-16 h-16 rounded-2xl border flex items-center justify-center mx-auto mb-5 font-heading text-2xl font-extrabold"
+                      style={{
+                        backgroundColor: accent.tintVar,
+                        borderColor: accent.borderVar,
+                        color: badgeColor,
+                      }}
+                    >
+                      {project.initial}
                     </div>
-                    {img.caption && (
-                      <p className="p-3.5 text-xs text-text-muted border-t border-border/60 bg-surface/95 line-clamp-2">
-                        {img.caption}
-                      </p>
+                    <p className="font-heading text-xl sm:text-2xl font-bold text-text mb-2">
+                      {project.shortTitle || project.title}
+                    </p>
+                    <p className="text-xs sm:text-sm text-text-muted leading-relaxed mb-4">
+                      {project.privacyNote ||
+                        'Live screenshots will be added after project server & permission confirmation.'}
+                    </p>
+                    {project.privacyNote && (
+                      <span
+                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border font-mono text-[10px] uppercase tracking-wider font-semibold"
+                        style={{
+                          backgroundColor: accent.tintVar,
+                          borderColor: accent.borderVar,
+                          color: badgeColor,
+                        }}
+                      >
+                        <LuLock className="w-3 h-3" aria-hidden="true" />
+                        Confidential data protected
+                      </span>
                     )}
                   </div>
-                ))}
-              </div>
-            ) : (
-              /* Refined Empty State for screenshots */
-              <div className="rounded-card border border-dashed border-border p-8 sm:p-12 text-center bg-surface/60">
-                <div className="w-16 h-16 rounded-2xl bg-surface-2 border border-border flex items-center justify-center mx-auto mb-4 text-accent-1 dark:text-accent-2">
-                  <LuImage className="w-8 h-8" aria-hidden="true" />
                 </div>
-                <h3 className="text-lg font-semibold text-text mb-2">Screenshots coming soon</h3>
-                <p className="text-sm text-text-muted max-w-md mx-auto leading-relaxed mb-4">
-                  Interface previews, audit log views, and digital batch record sheets are being
-                  prepared for publication following handover authorization.
+              )}
+            </div>
+
+            {/* Thumbnail Gallery Strip when multiple screens are captured */}
+            {galleryImages.length > 1 && (
+              <div className="mt-4 pt-4 border-t border-border">
+                <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-text-muted mb-3">
+                  Screens ({galleryImages.length}) · Click any screen to expand
                 </p>
-                <span className="font-mono text-xs text-text-subtle">
-                  {/* TODO(Fenil): add screenshots to public/assets/projects/{project.slug}/ */}
-                  Asset directory: /assets/projects/{project.slug}/
-                </span>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                  {galleryImages.map((img, idx) => (
+                    <button
+                      key={`${img.src}-${idx}`}
+                      type="button"
+                      onClick={() => {
+                        setLightboxIdx(idx)
+                        setLightboxOpen(true)
+                      }}
+                      className="group relative rounded-xl overflow-hidden border border-border hover:border-[var(--primary)] bg-surface-2 aspect-[16/10] text-left transition-all"
+                    >
+                      <img
+                        src={img.src}
+                        srcSet={
+                          img.src.endsWith('.webp')
+                            ? `${img.src.replace('.webp', '-mobile.webp')} 720w, ${img.src} 1440w`
+                            : undefined
+                        }
+                        sizes="(max-width: 767px) 44vw, 240px"
+                        width={720}
+                        height={450}
+                        alt={img.alt || `${project.title} screen ${idx + 1}`}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
+                      />
+                      {img.caption && (
+                        <span className="absolute inset-x-0 bottom-0 px-2.5 py-1 bg-black/70 text-[10px] font-mono text-white truncate">
+                          {img.caption}
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
           </div>
         </Container>
       </section>
 
-      {/* Main Body: Overview, Note & Feature Groups */}
-      <section className="py-16 md:py-24">
+      {/* Description & Key Contributions */}
+      <section className="pb-16 md:pb-24">
         <Container>
-          <div className="max-w-4xl mx-auto space-y-16">
-            {/* Note alert if present */}
-            {project.note && (
-              <div className="p-4 sm:p-5 rounded-2xl bg-surface-2 border border-border flex items-start gap-3.5">
-                <LuInfo className="w-5 h-5 text-accent-1 dark:text-accent-2 shrink-0 mt-0.5" aria-hidden="true" />
-                <div>
-                  <p className="text-xs uppercase font-mono tracking-wider text-text-subtle mb-1">
-                    Project Context
-                  </p>
-                  <p className="text-sm text-text font-medium leading-relaxed">
-                    {project.note}
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {/* Overview paragraphs */}
-            <div>
-              <h2 className="text-2xl font-bold text-text mb-6">System overview</h2>
-              <div className="space-y-4 text-base text-text-muted leading-relaxed">
-                {(Array.isArray(project.description)
-                  ? project.description
-                  : typeof project.description === 'string'
-                  ? project.description.split('\n\n').filter(Boolean)
-                  : []
-                ).map((p, idx) => (
-                  <p key={idx}>{p}</p>
-                ))}
-              </div>
-            </div>
-
-            {/* Feature Groups */}
-            {project.featureGroups && project.featureGroups.length > 0 && (
-              <div>
-                <h2 className="text-2xl font-bold text-text mb-6">Key modules &amp; architecture</h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {project.featureGroups.map((group, idx) => (
-                    <Card key={idx} className="p-6 bg-surface/90">
-                      <h3 className="font-heading font-semibold text-base text-accent-1 dark:text-accent-2 mb-3">
-                        {group.group}
-                      </h3>
-                      <ul className="space-y-2.5 text-sm text-text-muted">
-                        {group.items.map((item, itemIdx) => (
-                          <li key={itemIdx} className="flex items-start gap-2.5 leading-relaxed">
-                            <span className="w-1.5 h-1.5 rounded-full bg-accent-1 dark:bg-accent-2 shrink-0 mt-2" />
-                            <span>{item}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </Card>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Tech Stack deep dive */}
-            <div>
-              <h2 className="text-2xl font-bold text-text mb-6">Technologies utilized</h2>
-              <div className="flex flex-wrap gap-2.5">
-                {project.stack?.map((tech) => (
-                  <Chip
-                    key={tech}
-                    size="md"
-                    icon={<TechIcon name={tech} className="w-4 h-4" />}
-                    className="p-3"
-                  >
-                    {tech}
-                  </Chip>
-                ))}
-              </div>
-            </div>
-
-            {/* Challenges and solutions (rendered only when data exists) */}
-            {project.challenges && project.challenges.length > 0 && (
-              <div>
-                <h2 className="text-2xl font-bold text-text mb-6">Challenges &amp; engineering solutions</h2>
-                <div className="space-y-4">
-                  {project.challenges.map((c, idx) => (
-                    <Card key={idx} className="p-6">
-                      <h3 className="font-semibold text-lg text-text mb-2">{c.title}</h3>
-                      <p className="text-sm text-text-muted leading-relaxed">{c.body}</p>
-                    </Card>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Project Navigation (Previous / Next) */}
-            <div className="pt-10 border-t border-border flex items-center justify-between gap-4">
-              {prevProject ? (
-                <Link
-                  to={`/projects/${prevProject.slug}`}
-                  className="flex items-center gap-3 p-3 rounded-xl hover:bg-surface-2 transition-colors max-w-[45%]"
-                >
-                  <LuArrowLeft className="w-5 h-5 text-text-muted shrink-0" aria-hidden="true" />
-                  <div className="text-left min-w-0">
-                    <p className="text-xs uppercase font-mono text-text-subtle">Previous</p>
-                    <p className="text-sm font-semibold text-text truncate">{prevProject.title}</p>
-                  </div>
-                </Link>
-              ) : (
-                <div />
-              )}
-
-              {nextProject ? (
-                <Link
-                  to={`/projects/${nextProject.slug}`}
-                  className="flex items-center gap-3 p-3 rounded-xl hover:bg-surface-2 transition-colors max-w-[45%] text-right ml-auto"
-                >
-                  <div className="min-w-0">
-                    <p className="text-xs uppercase font-mono text-text-subtle">Next</p>
-                    <p className="text-sm font-semibold text-text truncate">{nextProject.title}</p>
-                  </div>
-                  <LuArrowRight className="w-5 h-5 text-text-muted shrink-0" aria-hidden="true" />
-                </Link>
-              ) : (
-                <div />
-              )}
-            </div>
-
-            {/* Contact CTA */}
-            <Card className="p-8 sm:p-10 text-center bg-surface-2/60 border border-border">
-              <h3 className="text-xl sm:text-2xl font-bold text-text mb-2">
-                Interested in this technical workflow?
-              </h3>
-              <p className="text-sm text-text-muted max-w-lg mx-auto mb-6">
-                I would be delighted to discuss the architecture, database schema, or frontend
-                state management strategies used in this build.
-              </p>
-              <Button
-                to="/#contact"
-                variant="primary"
-                size="md"
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <Card hoverable={false} className="lg:col-span-6 p-7 sm:p-9">
+              <p
+                className="font-mono text-[11px] uppercase tracking-[0.2em] font-semibold mb-3"
+                style={{ color: badgeColor }}
               >
-                Discuss this project with Fenil
-              </Button>
+                Overview
+              </p>
+              <h2 className="font-heading text-2xl font-bold text-text mb-5">
+                About this system
+              </h2>
+              <div className="space-y-4 text-sm sm:text-base text-text-muted leading-relaxed">
+                {project.description.map((paragraph, index) => (
+                  <p key={index}>{paragraph}</p>
+                ))}
+              </div>
+            </Card>
+
+            <Card
+              hoverable={false}
+              className="lg:col-span-6 p-7 sm:p-9 bg-[var(--cream)] border-[var(--cream-border)]"
+            >
+              <p
+                className="font-mono text-[11px] uppercase tracking-[0.2em] font-semibold mb-3"
+                style={{ color: badgeColor }}
+              >
+                Deliverables
+              </p>
+              <h2 className="font-heading text-2xl font-bold text-text mb-5">
+                Key contributions
+              </h2>
+              <ul className="space-y-3">
+                {project.contributions.map((item, idx) => (
+                  <li key={idx} className="flex items-start gap-3 text-sm sm:text-base text-text-muted">
+                    <LuCircleCheck
+                      className="w-5 h-5 shrink-0 mt-0.5"
+                      style={{ color: badgeColor }}
+                      aria-hidden="true"
+                    />
+                    <span className="leading-relaxed">{item}</span>
+                  </li>
+                ))}
+              </ul>
             </Card>
           </div>
+
+          {/* Bottom Navigation: Back to the doors & Next project */}
+          <div className="mt-12 pt-8 border-t border-border flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+            <Button
+              to={backToDoorsHref}
+              variant="secondary"
+              size="md"
+              leftIcon={<LuArrowLeft className="w-4 h-4" aria-hidden="true" />}
+            >
+              Back to the doors
+            </Button>
+
+            {nextProject && (
+              <Link
+                to={`/projects/${nextProject.slug}`}
+                state={{ fromDoor, fromDoorTitle }}
+                className="group inline-flex items-center justify-between sm:justify-end gap-4 px-6 py-3 rounded-full bg-surface border border-border hover:border-[var(--primary-border)] transition-colors"
+              >
+                <div className="text-left sm:text-right">
+                  <span className="block font-mono text-[10px] uppercase tracking-widest text-text-muted">
+                    Next project
+                  </span>
+                  <span className="font-heading text-sm font-bold text-text group-hover:text-[var(--primary-strong)] transition-colors">
+                    {nextProject.shortTitle || nextProject.title}
+                  </span>
+                </div>
+                <LuArrowRight
+                  className="w-4 h-4 group-hover:translate-x-1 transition-transform"
+                  style={{ color: badgeColor }}
+                  aria-hidden="true"
+                />
+              </Link>
+            )}
+          </div>
         </Container>
       </section>
-
-      {/* Fullscreen Lightbox Modal */}
-      <Lightbox
-        images={project.gallery || []}
-        currentIndex={activeImageIndex}
-        isOpen={lightboxOpen}
-        onClose={() => setLightboxOpen(false)}
-        onIndexChange={setActiveImageIndex}
-      />
+      {lightboxOpen && (
+        <Suspense fallback={null}>
+          <Lightbox
+            images={galleryImages}
+            currentIndex={lightboxIdx}
+            isOpen={lightboxOpen}
+            onClose={() => setLightboxOpen(false)}
+            onIndexChange={setLightboxIdx}
+          />
+        </Suspense>
+      )}
     </>
   )
 }

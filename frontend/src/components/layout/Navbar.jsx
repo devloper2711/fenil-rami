@@ -1,315 +1,412 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { LuSun, LuMoon, LuMenu, LuX } from 'react-icons/lu'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { LuMenu, LuX, LuSun, LuMoon, LuArrowUpRight } from 'react-icons/lu'
+import { navItems, profile } from '../../data/content'
 import { useTheme } from '../../context/ThemeContext'
+import { useIntro } from '../../context/IntroContext'
+import { ContactIconRow } from '../ui/ContactIconRow'
 import { Button } from '../ui/Button'
-import { IconButton } from '../ui/IconButton'
+import { RollingText } from '../ui/RollingNumber'
+import { scrollToSection } from './Layout'
+import { TRANSITION_EASE } from '../../lib/motion'
 
-const NAV_LINKS = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'work', label: 'Work' },
-  { id: 'skills', label: 'Skills' },
-  { id: 'journey', label: 'Journey' },
-  { id: 'contact', label: 'Contact' },
-]
+function LiveClock({ active = true, className = '' }) {
+  const [timeString, setTimeString] = useState('')
+
+  useEffect(() => {
+    if (!active) return undefined
+    const formatIST = () => {
+      try {
+        const formatted = new Intl.DateTimeFormat('en-IN', {
+          timeZone: profile.timezone || 'Asia/Kolkata',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: true,
+        }).format(new Date())
+        setTimeString(formatted.toUpperCase())
+      } catch {
+        setTimeString('IST')
+      }
+    }
+
+    formatIST()
+    const timer = setInterval(formatIST, 1000)
+    return () => clearInterval(timer)
+  }, [active])
+
+  return <RollingText value={timeString || 'IST'} className={className} />
+}
+
+function ThemeToggleButton() {
+  const { theme, toggleTheme } = useTheme()
+  const shouldReduceMotion = useReducedMotion()
+  const isDark = theme === 'dark'
+
+  return (
+    <button
+      type="button"
+      onClick={(e) => toggleTheme(e)}
+      aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+      title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+      className="relative w-10 h-10 rounded-full bg-surface border border-border hover:border-border-strong flex items-center justify-center text-text transition-colors duration-200 overflow-hidden shrink-0"
+    >
+      {shouldReduceMotion ? (
+        isDark ? (
+          <LuSun className="w-4 h-4 text-[var(--accent)]" aria-hidden="true" />
+        ) : (
+          <LuMoon className="w-4 h-4 text-[var(--primary-strong)]" aria-hidden="true" />
+        )
+      ) : (
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.span
+            key={theme}
+            initial={{ opacity: 0, rotate: -45, scale: 0.7 }}
+            animate={{ opacity: 1, rotate: 0, scale: 1 }}
+            exit={{ opacity: 0, rotate: 45, scale: 0.7 }}
+            transition={{ duration: 0.2 }}
+            className="inline-flex items-center justify-center"
+          >
+            {isDark ? (
+              <LuSun className="w-4 h-4 text-[var(--accent)]" aria-hidden="true" />
+            ) : (
+              <LuMoon className="w-4 h-4 text-[var(--primary-strong)]" aria-hidden="true" />
+            )}
+          </motion.span>
+        </AnimatePresence>
+      )}
+    </button>
+  )
+}
 
 export function Navbar() {
-  const { theme, toggleTheme } = useTheme()
   const location = useLocation()
   const navigate = useNavigate()
-  const [activeSection, setActiveSection] = useState('')
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const drawerRef = useRef(null)
-  const closeButtonRef = useRef(null)
+  const shouldReduceMotion = useReducedMotion()
+  const { introDone } = useIntro()
+  const [activeSection, setActiveSection] = useState('hero')
+  const [menuOpen, setMenuOpen] = useState(false)
+  const dialogRef = useRef(null)
 
   const isHomePage = location.pathname === '/'
 
-  // Active section tracking with IntersectionObserver on home page
   useEffect(() => {
     if (!isHomePage) {
       setActiveSection('')
       return
     }
 
-    const sections = NAV_LINKS.map((link) => document.getElementById(link.id)).filter(Boolean)
+    const sectionIds = navItems.map((item) => item.sectionId)
 
-    if (sections.length === 0) return
+    const updateActive = () => {
+      const scrollBottom = window.scrollY + window.innerHeight
+      const docHeight = document.documentElement.scrollHeight
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            setActiveSection(entry.target.id)
-          }
-        })
-      },
-      {
-        rootMargin: '-20% 0px -60% 0px',
-        threshold: 0,
-      }
-    )
-
-    sections.forEach((sec) => observer.observe(sec))
-
-    return () => observer.disconnect()
-  }, [isHomePage, location.hash])
-
-  // Handle ESC and body scroll lock for mobile drawer
-  useEffect(() => {
-    if (!mobileMenuOpen) return
-
-    const originalOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        setMobileMenuOpen(false)
-      }
-      // Simple focus trap
-      if (e.key === 'Tab' && drawerRef.current) {
-        const focusableElements = drawerRef.current.querySelectorAll(
-          'a[href], button:not([disabled]), input:not([disabled])'
-        )
-        const first = focusableElements[0]
-        const last = focusableElements[focusableElements.length - 1]
-
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault()
-          last.focus()
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault()
-          first.focus()
+      if (docHeight - scrollBottom <= 90) {
+        const contactEl = document.getElementById('contact')
+        if (contactEl) {
+          setActiveSection('contact')
+          return
         }
       }
+
+      const thresholdY = 140
+      let current = sectionIds[0] || 'hero'
+
+      for (const id of sectionIds) {
+        const el = document.getElementById(id)
+        if (!el) continue
+        const rect = el.getBoundingClientRect()
+        if (rect.top <= thresholdY) {
+          current = id
+        }
+      }
+
+      setActiveSection(current)
     }
 
-    window.addEventListener('keydown', handleKeyDown)
-    if (closeButtonRef.current) {
-      closeButtonRef.current.focus()
-    }
+    updateActive()
+    window.addEventListener('scroll', updateActive, { passive: true })
+    window.addEventListener('resize', updateActive, { passive: true })
 
     return () => {
-      document.body.style.overflow = originalOverflow
-      window.removeEventListener('keydown', handleKeyDown)
+      window.removeEventListener('scroll', updateActive)
+      window.removeEventListener('resize', updateActive)
     }
-  }, [mobileMenuOpen])
+  }, [isHomePage])
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog) return
+
+    if (menuOpen && !dialog.open) {
+      dialog.showModal()
+    } else if (!menuOpen && dialog.open) {
+      dialog.close()
+    }
+  }, [menuOpen])
+
+  // Lock page scroll while mobile menu dialog is open
+  useEffect(() => {
+    if (!menuOpen) return undefined
+    const prevOverflow = document.body.style.overflow
+    const prevDocOverflow = document.documentElement.style.overflow
+    document.body.style.overflow = 'hidden'
+    document.documentElement.style.overflow = 'hidden'
+    window.__lenisInstance?.stop?.()
+
+    return () => {
+      document.body.style.overflow = prevOverflow
+      document.documentElement.style.overflow = prevDocOverflow
+      window.__lenisInstance?.start?.()
+    }
+  }, [menuOpen])
 
   const handleNavClick = (sectionId, e) => {
     if (e) e.preventDefault()
-    setMobileMenuOpen(false)
+    const wasMenuOpen = menuOpen
+    setMenuOpen(false)
 
-    if (isHomePage) {
-      const el = document.getElementById(sectionId)
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth' })
-        window.history.pushState(null, '', `/#${sectionId}`)
+    const navigateTarget = () => {
+      if (isHomePage) {
+        scrollToSection(sectionId)
+        window.history.replaceState(null, '', `/#${sectionId}`)
         setActiveSection(sectionId)
+      } else {
+        navigate(`/#${sectionId}`)
       }
+    }
+
+    if (wasMenuOpen) {
+      window.setTimeout(navigateTarget, 45)
     } else {
-      navigate(`/#${sectionId}`)
+      navigateTarget()
     }
   }
 
-  const handleHireMeClick = (e) => {
-    handleNavClick('contact', e)
-  }
+  const HeaderTag = shouldReduceMotion ? 'header' : motion.header
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-border/80 bg-bg/85 glass-nav transition-colors duration-200">
-      <div className="max-w-container mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between">
-        {/* Brand / Monogram */}
-        <Link
-          to="/"
-          className="flex items-center gap-3 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-2 rounded-lg p-1"
-          aria-label="Fenil Rami Home"
-          onClick={() => {
-            if (isHomePage) {
-              window.scrollTo({ top: 0, behavior: 'smooth' })
-            }
-          }}
-        >
-          <div className="w-9 h-9 rounded-xl accent-gradient-bg flex items-center justify-center font-bold text-white shadow-sm tracking-tight text-sm group-hover:scale-105 transition-transform">
-            FR
-          </div>
-          <div className="flex flex-col">
-            <span className="font-heading font-semibold text-text text-sm sm:text-base leading-tight group-hover:text-accent-1 dark:group-hover:text-accent-2 transition-colors">
-              Fenil Rami
-            </span>
-            <span className="text-[11px] text-text-subtle font-mono hidden sm:inline-block leading-none">
-              Full Stack Developer
-            </span>
-          </div>
-        </Link>
-
-        {/* Desktop Navigation */}
-        <nav
-          className="hidden md:flex items-center gap-1 lg:gap-2"
-          aria-label="Main Navigation"
-        >
-          {NAV_LINKS.map((link) => {
-            const isActive = isHomePage && activeSection === link.id
-            return (
-              <a
-                key={link.id}
-                href={isHomePage ? `#${link.id}` : `/#${link.id}`}
-                onClick={(e) => handleNavClick(link.id, e)}
-                className={`px-3 py-2 rounded-lg text-sm font-medium transition-all duration-150 relative min-h-[44px] flex items-center ${
-                  isActive
-                    ? 'text-accent-1 dark:text-accent-2'
-                    : 'text-text-muted hover:text-text hover:bg-surface-2'
-                }`}
-                aria-current={isActive ? 'page' : undefined}
-              >
-                {link.label}
-                {isActive && (
-                  <span className="absolute bottom-1 left-3 right-3 h-[2px] accent-gradient-bg rounded-full" />
-                )}
-              </a>
-            )
-          })}
-        </nav>
-
-        {/* Action Controls */}
-        <div className="flex items-center gap-2 sm:gap-3">
-          {/* Theme Toggle */}
-          <IconButton
-            variant="ghost"
-            onClick={toggleTheme}
-            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            className="text-text-muted hover:text-text"
+    <>
+      <HeaderTag
+        initial={shouldReduceMotion ? undefined : { opacity: 0, y: -24 }}
+        animate={
+          shouldReduceMotion
+            ? undefined
+            : introDone
+            ? { opacity: 1, y: 0 }
+            : { opacity: 0, y: -24 }
+        }
+        transition={{ duration: 0.55, ease: TRANSITION_EASE }}
+        className="sticky top-0 z-40 w-full border-b border-border glass-nav theme-transition"
+      >
+        <div className="max-w-container mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-2 md:gap-3">
+          {/* Brand Monogram */}
+          <Link
+            to="/"
+            onClick={(e) => {
+              if (isHomePage) {
+                e.preventDefault()
+                scrollToSection('hero')
+              }
+            }}
+            className="flex items-center gap-2 md:gap-2.5 group rounded-full p-1 pr-1 md:pr-2 focus-visible:outline-none shrink-0"
           >
-            {theme === 'dark' ? (
-              <LuSun className="w-5 h-5 text-warning" aria-hidden="true" />
-            ) : (
-              <LuMoon className="w-5 h-5 text-accent-1" aria-hidden="true" />
-            )}
-          </IconButton>
-
-          {/* Resume link button */}
-          <Button
-            to="/resume"
-            variant="secondary"
-            size="sm"
-            className="hidden sm:inline-flex"
-            aria-label="View Resume"
-          >
-            Resume
-          </Button>
-
-          {/* Hire Me CTA */}
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={handleHireMeClick}
-            aria-label="Hire me - Navigate to contact form"
-          >
-            Hire me
-          </Button>
-
-          {/* Mobile Menu Trigger */}
-          <div className="md:hidden">
-            <IconButton
-              variant="ghost"
-              onClick={() => setMobileMenuOpen(true)}
-              aria-label="Open mobile navigation menu"
-              aria-expanded={mobileMenuOpen}
-              aria-controls="mobile-drawer"
+            <div
+              aria-hidden="true"
+              className="w-8 h-8 md:w-9 md:h-9 rounded-full flex items-center justify-center font-heading font-extrabold text-sm transition-transform group-hover:scale-105 shrink-0"
+              style={{
+                backgroundColor: 'var(--primary)',
+                color: 'var(--primary-text)',
+              }}
             >
-              <LuMenu className="w-6 h-6 text-text" aria-hidden="true" />
-            </IconButton>
-          </div>
-        </div>
-      </div>
+              {profile.initials}
+            </div>
+            <div className="flex flex-col min-w-0">
+              <span className="font-heading font-bold text-[13px] min-[360px]:text-sm sm:text-base tracking-tight text-text leading-tight whitespace-nowrap">
+                {profile.name}
+              </span>
+              <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-muted leading-none hidden sm:inline-block">
+                {profile.location}
+              </span>
+            </div>
+          </Link>
 
-      {/* Mobile Drawer */}
-      {mobileMenuOpen && (
-        <div
-          id="mobile-drawer"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Mobile Navigation"
-          className="fixed inset-0 z-50 md:hidden flex justify-end"
-        >
-          {/* Backdrop */}
-          <div
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
-            onClick={() => setMobileMenuOpen(false)}
-            aria-hidden="true"
-          />
-
-          {/* Drawer Content */}
-          <div
-            ref={drawerRef}
-            className="relative w-full max-w-xs bg-bg-elevated border-l border-border h-full p-6 flex flex-col justify-between shadow-2xl z-10 overflow-y-auto"
-          >
-            <div>
-              {/* Header inside drawer */}
-              <div className="flex items-center justify-between pb-6 border-b border-border">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg accent-gradient-bg flex items-center justify-center font-bold text-white text-xs">
-                    FR
-                  </div>
-                  <span className="font-heading font-bold text-text text-base">Fenil Rami</span>
-                </div>
-                <IconButton
-                  ref={closeButtonRef}
-                  variant="ghost"
-                  onClick={() => setMobileMenuOpen(false)}
-                  aria-label="Close navigation menu"
+          {/* Desktop Navigation Links */}
+          <nav className="hidden lg:flex items-center gap-0.5" aria-label="Primary Navigation">
+            {navItems.map((item) => {
+              const isActive =
+                (isHomePage && activeSection === item.sectionId) ||
+                (!isHomePage && item.sectionId === 'doors' && location.pathname.startsWith('/doors')) ||
+                (!isHomePage && item.sectionId === 'projects' && location.pathname.startsWith('/projects'))
+              return (
+                <a
+                  key={item.sectionId}
+                  href={`/#${item.sectionId}`}
+                  onClick={(e) => handleNavClick(item.sectionId, e)}
+                  className={`whitespace-nowrap px-3 py-2 rounded-full text-xs xl:text-[13px] font-medium transition-colors duration-200 min-h-[40px] inline-flex items-center border ${
+                    isActive
+                      ? 'text-[var(--primary-strong)] bg-[var(--primary-soft)] border-[var(--primary-border)] font-semibold'
+                      : 'text-text-muted hover:text-text hover:bg-surface-2 border-transparent'
+                  }`}
                 >
-                  <LuX className="w-5 h-5 text-text" aria-hidden="true" />
-                </IconButton>
-              </div>
+                  {item.label}
+                </a>
+              )
+            })}
+          </nav>
 
-              {/* Navigation links */}
-              <nav className="flex flex-col gap-1 py-6" aria-label="Mobile Navigation Links">
-                {NAV_LINKS.map((link) => {
-                  const isActive = isHomePage && activeSection === link.id
-                  return (
-                    <a
-                      key={link.id}
-                      href={isHomePage ? `#${link.id}` : `/#${link.id}`}
-                      onClick={(e) => handleNavClick(link.id, e)}
-                      className={`px-4 py-3 rounded-lg text-base font-medium flex items-center justify-between min-h-[44px] ${
-                        isActive
-                          ? 'bg-accent-1/10 text-accent-1 dark:text-accent-2 font-semibold'
-                          : 'text-text-muted hover:text-text hover:bg-surface-2'
-                      }`}
-                      aria-current={isActive ? 'page' : undefined}
-                    >
-                      <span>{link.label}</span>
-                      {isActive && (
-                        <span className="w-2 h-2 rounded-full bg-accent-1 dark:bg-accent-2" />
-                      )}
-                    </a>
-                  )
-                })}
-              </nav>
+          {/* Right Status & Actions: Theme Toggle + Live IST + Available + Hire Me */}
+          <div className="hidden md:flex items-center gap-2 shrink-0">
+            <ThemeToggleButton />
+
+            <div className="hidden xl:flex px-3 py-1.5 rounded-full bg-surface border border-border items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-text-muted">
+              <span>Ahmedabad, IST</span>
+              <span className="opacity-35" aria-hidden="true">·</span>
+              <LiveClock
+                active={typeof window === 'undefined' || window.innerWidth >= 1280}
+                className="text-text font-medium"
+              />
             </div>
 
-            {/* Bottom Actions */}
-            <div className="pt-6 border-t border-border flex flex-col gap-3">
-              <Button
-                to="/resume"
-                variant="secondary"
-                size="md"
-                className="w-full justify-center"
-                onClick={() => setMobileMenuOpen(false)}
+            <a
+              href="/#contact"
+              onClick={(e) => handleNavClick('contact', e)}
+              className="hidden xl:inline-flex px-3 py-1.5 rounded-full items-center gap-2 text-xs font-medium transition-colors border"
+              style={{
+                backgroundColor: 'var(--primary-soft)',
+                borderColor: 'var(--primary-border)',
+                color: 'var(--primary-strong)',
+              }}
+            >
+              <span className="relative flex h-2 w-2" aria-hidden="true">
+                <span
+                  className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75"
+                  style={{ backgroundColor: 'var(--accent)' }}
+                />
+                <span
+                  className="relative inline-flex rounded-full h-2 w-2"
+                  style={{ backgroundColor: 'var(--accent)' }}
+                />
+              </span>
+              <span>{profile.availabilityLabel}</span>
+            </a>
+
+            <Button
+              href="/#contact"
+              onClick={(e) => handleNavClick('contact', e)}
+              variant="primary"
+              size="sm"
+              className="px-4 py-2 text-xs min-h-[40px]"
+            >
+              Hire me
+            </Button>
+          </div>
+
+          {/* Mobile Controls (fits down to 320px without wrap or overflow) */}
+          <div className="flex md:hidden items-center gap-1.5 min-[360px]:gap-2 shrink-0">
+            <Button
+              href="/#contact"
+              onClick={(e) => handleNavClick('contact', e)}
+              variant="primary"
+              size="sm"
+              className="max-[375px]:!px-2.5 max-[375px]:!text-[11px] px-3.5 py-2 text-xs min-h-[40px]"
+            >
+              Hire me
+            </Button>
+            <ThemeToggleButton />
+            <button
+              type="button"
+              onClick={() => setMenuOpen(true)}
+              aria-label="Open navigation menu"
+              aria-expanded={menuOpen}
+              aria-controls="mobile-nav-dialog"
+              className="w-10 h-10 rounded-full bg-surface border border-border flex items-center justify-center text-text hover:border-border-strong transition-colors shrink-0"
+            >
+              <LuMenu className="w-5 h-5" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      </HeaderTag>
+
+      {/* Full-screen Accessible Mobile Navigation Dialog */}
+      <dialog
+        ref={dialogRef}
+        id="mobile-nav-dialog"
+        aria-label="Mobile navigation menu"
+        onClose={() => setMenuOpen(false)}
+        className="m-0 p-0 w-full h-[100dvh] max-w-none max-h-none bg-bg text-text border-0 overflow-y-auto"
+      >
+        <div className="min-h-[100dvh] flex flex-col justify-between px-4 py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div
+                className="w-9 h-9 rounded-full flex items-center justify-center font-heading font-bold text-sm"
+                style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-text)' }}
               >
-                View resume
-              </Button>
-              <Button
-                variant="primary"
-                size="md"
-                className="w-full justify-center"
-                onClick={handleHireMeClick}
+                {profile.initials}
+              </div>
+              <span className="font-heading font-semibold text-base text-text">{profile.name}</span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <ThemeToggleButton />
+              <button
+                type="button"
+                onClick={() => setMenuOpen(false)}
+                aria-label="Close navigation menu"
+                className="w-11 h-11 rounded-full bg-surface border border-border-strong flex items-center justify-center text-text"
               >
-                Hire me
-              </Button>
+                <LuX className="w-5 h-5" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          <nav aria-label="Mobile Navigation" className="my-auto py-6 flex flex-col gap-2.5">
+            {navItems.map((item, idx) => (
+              <a
+                key={item.sectionId}
+                href={`/#${item.sectionId}`}
+                onClick={(e) => handleNavClick(item.sectionId, e)}
+                className="group flex items-center justify-between py-3.5 px-5 rounded-2xl bg-surface border border-border hover:border-[var(--primary-border)] transition-colors"
+              >
+                <div className="flex items-center gap-4">
+                  <span className="font-mono text-xs text-text-muted">0{idx + 1}</span>
+                  <span className="font-heading text-xl font-bold text-text">{item.label}</span>
+                </div>
+                <LuArrowUpRight className="w-5 h-5 text-text-muted group-hover:text-[var(--primary-strong)] transition-colors" aria-hidden="true" />
+              </a>
+            ))}
+          </nav>
+
+          <div className="pt-6 border-t border-border space-y-5">
+            <ContactIconRow size="sm" />
+
+            <div className="flex flex-wrap items-center justify-between gap-4 text-xs font-mono uppercase tracking-wider text-text-muted">
+              <span>
+                Ahmedabad, IST · <LiveClock active={menuOpen} className="text-text font-medium" />
+              </span>
+              <span
+                className="inline-flex items-center gap-2 font-medium"
+                style={{ color: 'var(--primary-strong)' }}
+              >
+                <span className="relative flex h-2 w-2" aria-hidden="true">
+                  <span
+                    className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75"
+                    style={{ backgroundColor: 'var(--accent)' }}
+                  />
+                  <span
+                    className="relative inline-flex rounded-full h-2 w-2"
+                    style={{ backgroundColor: 'var(--accent)' }}
+                  />
+                </span>
+                {profile.availabilityLabel}
+              </span>
             </div>
           </div>
         </div>
-      )}
-    </header>
+      </dialog>
+    </>
   )
 }

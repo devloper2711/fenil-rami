@@ -1,9 +1,10 @@
-import React, { useEffect, useCallback } from 'react'
+import React, { useEffect, useCallback, useRef } from 'react'
 import { LuX, LuChevronLeft, LuChevronRight } from 'react-icons/lu'
 
 export function Lightbox({ images = [], currentIndex = 0, isOpen = false, onClose, onIndexChange }) {
   const total = images.length
   const current = images[currentIndex] || images[0]
+  const touchStartX = useRef(null)
 
   const handlePrev = useCallback(() => {
     if (total <= 1) return
@@ -51,12 +52,12 @@ export function Lightbox({ images = [], currentIndex = 0, isOpen = false, onClos
       }}
     >
       {/* Top bar */}
-      <div className="flex items-center justify-between text-white/90 z-10 w-full max-w-6xl mx-auto py-2">
-        <div className="flex items-center gap-3">
-          <span className="font-mono text-xs uppercase px-2.5 py-1 rounded-md bg-white/10 border border-white/15">
+      <div className="flex items-center justify-between gap-3 text-white/90 z-10 w-full max-w-6xl mx-auto py-2">
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="font-mono text-xs uppercase px-2.5 py-1 rounded-md bg-white/10 border border-white/15 whitespace-nowrap shrink-0">
             {currentIndex + 1} / {total}
           </span>
-          <span className="text-xs text-white/70 truncate max-w-xs sm:max-w-md">
+          <span className="text-xs text-white/70 truncate">
             {current.caption || current.alt || 'Screenshot preview'}
           </span>
         </div>
@@ -65,14 +66,29 @@ export function Lightbox({ images = [], currentIndex = 0, isOpen = false, onClos
           type="button"
           onClick={onClose}
           aria-label="Close preview"
-          className="p-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white transition-colors cursor-pointer"
+          className="min-w-[44px] min-h-[44px] p-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white transition-colors cursor-pointer flex items-center justify-center shrink-0"
         >
           <LuX className="w-5 h-5" />
         </button>
       </div>
 
-      {/* Main Image Stage */}
-      <div className="relative flex-1 flex items-center justify-center my-auto min-h-0 w-full max-w-6xl mx-auto">
+      {/* Main Image Stage (supports swipe gestures) */}
+      <div
+        className="relative flex-1 flex items-center justify-center my-auto min-h-0 w-full max-w-6xl mx-auto"
+        onTouchStart={(e) => {
+          touchStartX.current = e.touches?.[0]?.clientX ?? null
+        }}
+        onTouchEnd={(e) => {
+          if (touchStartX.current === null) return
+          const endX = e.changedTouches?.[0]?.clientX ?? touchStartX.current
+          const delta = endX - touchStartX.current
+          touchStartX.current = null
+          if (Math.abs(delta) > 45) {
+            if (delta < 0) handleNext()
+            else handlePrev()
+          }
+        }}
+      >
         {total > 1 && (
           <button
             type="button"

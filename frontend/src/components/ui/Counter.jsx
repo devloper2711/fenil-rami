@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react'
 import { useReducedMotion } from 'framer-motion'
 
-export function Counter({ target, duration = 1200, suffix = '', prefix = '' }) {
+export function Counter({ target, duration = 1450, suffix = '', prefix = '' }) {
   const shouldReduceMotion = useReducedMotion()
   const [count, setCount] = useState(shouldReduceMotion ? target : 0)
   const hasAnimatedRef = useRef(false)

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { LuX, LuSparkles } from 'react-icons/lu'
+import { LuX } from 'react-icons/lu'
 
 /**
  * Strict sanitizer: allow only letters, numbers, spaces, hyphens, and ampersands.
@@ -60,11 +60,19 @@ export function CompanyBanner() {
   return (
     <aside
       aria-label="Personalized welcome message"
-      className="company-banner relative z-40 bg-accent-1/10 dark:bg-accent-2/15 border-b border-accent-1/25 dark:border-accent-2/30 px-4 py-3 text-text transition-all duration-300"
+      className="company-banner relative z-40 px-4 py-3 text-text border-b transition-all duration-300"
+      style={{
+        backgroundColor: 'var(--primary-soft)',
+        borderColor: 'var(--primary-border)',
+      }}
     >
       <div className="max-w-6xl mx-auto flex items-center justify-between gap-4">
         <div className="flex items-center gap-2.5 min-w-0">
-          <LuSparkles className="w-4 h-4 text-accent-1 dark:text-accent-2 shrink-0 animate-pulse" aria-hidden="true" />
+          <span
+            className="w-2 h-2 rounded-full shrink-0"
+            style={{ backgroundColor: 'var(--primary-bright)' }}
+            aria-hidden="true"
+          />
           <p className="text-xs sm:text-sm font-medium truncate">
             <span>Hi <strong className="font-semibold text-text">{company}</strong>, here is my portfolio</span>
             {role ? (
@@ -78,7 +86,7 @@ export function CompanyBanner() {
         <button
           type="button"
           onClick={handleDismiss}
-          className="p-1 rounded-lg hover:bg-surface-2 text-text-muted hover:text-text transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-1"
+          className="p-1 rounded-lg hover:bg-surface-2 text-text-muted hover:text-text transition-colors shrink-0 focus-visible:outline-none"
           aria-label="Dismiss personalized welcome banner"
         >
           <LuX className="w-4 h-4" aria-hidden="true" />

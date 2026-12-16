@@ -2,6 +2,7 @@
 Management command to seed the portfolio database idempotently from frontend data assets.
 """
 
+import os
 from datetime import date
 
 from django.conf import settings
@@ -21,6 +22,7 @@ from apps.content.models import (
     SkillGroup,
     Stat,
     Technology,
+    Competency,
 )
 from apps.core.cache import invalidate_portfolio_cache
 from apps.profiles.models import Profile, ResumeVersion, RoleSought, SocialLink
@@ -56,6 +58,7 @@ class Command(BaseCommand):
             FocusArea.objects.all().delete()
             Stat.objects.all().delete()
             Technology.objects.all().delete()
+            Competency.objects.all().delete()
             RoleSought.objects.all().delete()
             SocialLink.objects.all().delete()
 
@@ -327,6 +330,78 @@ class Command(BaseCommand):
                         "is_visible": True,
                     },
                 )
+
+        self.stdout.write("Seeding Competencies...")
+        competencies_data = [
+            {
+                "title": "Artificial Intelligence (AI)",
+                "code": "AI",
+                "full_name": "Artificial Intelligence",
+                "icon_key": "LuBrain",
+                "description": "Intelligent agent architectures, search heuristics, knowledge representation, and algorithmic reasoning systems.",
+                "order": 1,
+            },
+            {
+                "title": "Advanced Machine Learning (AML)",
+                "code": "AML",
+                "full_name": "Advanced Machine Learning",
+                "icon_key": "LuCpu",
+                "description": "Deep neural network architectures, hyperparameter optimization, ensemble strategies, and advanced predictive pipelines.",
+                "order": 2,
+            },
+            {
+                "title": "Machine Learning (ML)",
+                "code": "ML",
+                "full_name": "Machine Learning",
+                "icon_key": "LuBoxes",
+                "description": "Supervised and unsupervised learning paradigms, feature engineering, statistical modeling, and classification pipelines.",
+                "order": 3,
+            },
+            {
+                "title": "Computer Vision",
+                "code": "Computer Vision",
+                "full_name": "Computer Vision",
+                "icon_key": "LuEye",
+                "description": "Convolutional image processing, visual feature extraction, object detection, and spatial pattern classification.",
+                "order": 4,
+            },
+            {
+                "title": "Computer Networks (CN)",
+                "code": "CN",
+                "full_name": "Computer Networks",
+                "icon_key": "LuNetwork",
+                "description": "Layered protocol stacks, TCP/IP communication, routing architectures, socket programming, and packet flow.",
+                "order": 5,
+            },
+            {
+                "title": "Team Leadership",
+                "code": "Team Leadership",
+                "full_name": "Team Leadership",
+                "icon_key": "LuUsers",
+                "description": "Cross-functional team alignment, code review stewardship, pair programming, and engineering mentorship.",
+                "order": 6,
+            },
+            {
+                "title": "Project Management",
+                "code": "Project Management",
+                "full_name": "Project Management",
+                "icon_key": "LuKanban",
+                "description": "Agile sprint cycles, technical milestone scoping, backlog prioritization, and structured delivery schedules.",
+                "order": 7,
+            },
+        ]
+        for c in competencies_data:
+            Competency.objects.update_or_create(
+                code=c["code"],
+                defaults={
+                    "title": c["title"],
+                    "full_name": c["full_name"],
+                    "icon_key": c["icon_key"],
+                    "description": c["description"],
+                    "order": c["order"],
+                    "is_visible": True,
+                },
+            )
 
         self.stdout.write("Seeding Experience...")
         exp_obj, _ = Experience.objects.update_or_create(

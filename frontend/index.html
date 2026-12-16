@@ -2,113 +2,88 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#F6F8FC" id="theme-color-meta" />
+
+    <!-- Pre-paint theme initialization to prevent flash of wrong theme -->
+    <script>
+      (function () {
+        try {
+          var key = 'fenil_portfolio_theme';
+          var stored = localStorage.getItem(key);
+          var systemDark =
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var resolved =
+            stored === 'light' || stored === 'dark'
+              ? stored
+              : systemDark
+              ? 'dark'
+              : 'light';
+
+          var root = document.documentElement;
+          root.setAttribute('data-theme', resolved);
+          if (resolved === 'dark') {
+            root.classList.add('dark');
+          } else {
+            root.classList.remove('dark');
+          }
+
+          var csMeta = document.querySelector('meta[name="color-scheme"]');
+          if (csMeta) {
+            csMeta.setAttribute(
+              'content',
+              stored === 'light' || stored === 'dark' ? stored : 'light dark'
+            );
+          }
+          var tcMeta = document.getElementById('theme-color-meta');
+          if (tcMeta) {
+            tcMeta.setAttribute(
+              'content',
+              resolved === 'dark' ? '#0E1424' : '#F6F8FC'
+            );
+          }
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'light');
+          document.documentElement.classList.remove('dark');
+        }
+      })();
+    </script>
+
     <!-- Icons & Manifest -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    
-    <title>Fenil Rami - Python Backend &amp; Full Stack Developer</title>
-    <meta name="description" content="Portfolio of Fenil Rami, Python Backend &amp; Full Stack Developer building enterprise web apps with Django and React." />
-    
-    <!-- Canonical URL -->
-    <link rel="canonical" href="https://fenilrami.com/" />
-    
-    <!-- Preconnect to CDN / Backend -->
-    <link rel="preconnect" href="https://res.cloudinary.com" crossorigin />
-    
-    <!-- Open Graph / Facebook -->
+
+    <title>Fenil Rami — Python Backend &amp; Full Stack Developer</title>
+    <meta
+      name="description"
+      content="Portfolio of Fenil Rami, Python Backend & Full Stack Developer from Ahmedabad, India building scalable web apps, ERP systems, and API-driven products with Django and React."
+    />
+
+    <!-- Open Graph / Social -->
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://fenilrami.com/" />
-    <meta property="og:title" content="Fenil Rami - Python Backend &amp; Full Stack Developer" />
-    <meta property="og:description" content="Portfolio of Fenil Rami, Python Backend &amp; Full Stack Developer building enterprise web apps with Django and React." />
-    <meta property="og:image" content="https://fenilrami.com/og-image.png" />
+    <meta property="og:title" content="Fenil Rami — Python Backend &amp; Full Stack Developer" />
+    <meta
+      property="og:description"
+      content="Python Backend & Full Stack Developer from Ahmedabad, India. Building scalable web apps, ERP systems, and API-driven products with Django and React."
+    />
+    <meta property="og:image" content="/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    
+
     <!-- Twitter Cards -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Fenil Rami - Python Backend &amp; Full Stack Developer" />
-    <meta name="twitter:description" content="Portfolio of Fenil Rami, Python Backend &amp; Full Stack Developer building enterprise web apps with Django and React." />
-    <meta name="twitter:image" content="https://fenilrami.com/og-image.png" />
-
-    <!-- Theme Color -->
-    <meta name="theme-color" content="#0B0E14" id="theme-color-meta" />
-
-    <!-- Inline theme script to prevent flash of unstyled theme (FOUT/FOUC) -->
-    <script>
-      (function() {
-        try {
-          var stored = localStorage.getItem('fenil_portfolio_theme');
-          var systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-          var theme = stored ? stored : (systemDark ? 'dark' : 'light');
-          if (theme === 'dark') {
-            document.documentElement.classList.add('dark');
-            var meta = document.getElementById('theme-color-meta');
-            if (meta) meta.setAttribute('content', '#0B0E14');
-          } else {
-            document.documentElement.classList.remove('dark');
-            var meta = document.getElementById('theme-color-meta');
-            if (meta) meta.setAttribute('content', '#F6F7FB');
-          }
-        } catch (e) {
-          document.documentElement.classList.add('dark');
-        }
-      })();
-    </script>
-
-    <!-- Structured Data (JSON-LD: Person & ProfilePage) -->
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@graph": [
-          {
-            "@type": "Person",
-            "@id": "https://fenilrami.com/#person",
-            "name": "Fenil Rami",
-            "jobTitle": "Python Backend & Full Stack Developer",
-            "url": "https://fenilrami.com/",
-            "image": "https://fenilrami.com/og-image.png",
-            "address": {
-              "@type": "PostalAddress",
-              "addressLocality": "Ahmedabad",
-              "addressRegion": "Gujarat",
-              "addressCountry": "India"
-            },
-            "email": "mailto:fenilrami1266@gmail.com",
-            "telephone": "+919978643380",
-            "sameAs": [
-              "https://www.linkedin.com/in/fenil-rami-67303938a",
-              "https://github.com/fenilrami27"
-            ],
-            "knowsAbout": [
-              "Python",
-              "Django",
-              "Django REST Framework",
-              "React.js",
-              "PostgreSQL",
-              "REST API Development",
-              "Role-Based Access Control",
-              "Full Stack Web Development"
-            ]
-          },
-          {
-            "@type": "ProfilePage",
-            "@id": "https://fenilrami.com/#webpage",
-            "url": "https://fenilrami.com/",
-            "name": "Fenil Rami - Python Backend & Full Stack Developer",
-            "description": "Portfolio of Fenil Rami, Python Backend & Full Stack Developer building enterprise web apps with Django and React.",
-            "mainEntity": {
-              "@id": "https://fenilrami.com/#person"
-            }
-          }
-        ]
-      }
-    </script>
+    <meta name="twitter:title" content="Fenil Rami — Python Backend &amp; Full Stack Developer" />
+    <meta
+      name="twitter:description"
+      content="Python Backend & Full Stack Developer from Ahmedabad, India. Building scalable web apps, ERP systems, and API-driven products with Django and React."
+    />
+    <meta name="twitter:image" content="/og-image.png" />
   </head>
-  <body class="bg-bg text-text antialiased selection:bg-accent-1/25 selection:text-text min-h-screen">
+  <body class="bg-bg text-text antialiased selection:bg-[var(--primary-soft)] selection:text-[var(--primary-strong)] min-h-screen">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

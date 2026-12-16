@@ -3,7 +3,7 @@ export const experienceData = [
     company: 'Vibe Tech Labs',
     role: 'Python Developer Intern',
     location: 'Ahmedabad',
-    start: 'Jun 2026',
+    start: 'Jul 2026',
     end: 'Present',
     current: true,
     bullets: [

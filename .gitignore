@@ -48,7 +48,7 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-# OS / Editor junk
+# OS / Editor / Local binaries / Unshared raw assets
 .DS_Store
 Thumbs.db
 .idea/
@@ -61,3 +61,5 @@ Thumbs.db
 *.sw?
 *.bak
 *.tmp
+*.exe
+portfolio-assets/

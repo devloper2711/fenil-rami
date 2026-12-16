@@ -17,6 +17,11 @@ export function AdminAuthProvider({ children }) {
 
   useEffect(() => {
     async function verifyAuth() {
+      // Do not hit backend admin auth endpoints on public portfolio pages
+      if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/admin')) {
+        setIsLoading(false)
+        return
+      }
       const savedToken = localStorage.getItem('fenil_admin_token')
       if (!savedToken) {
         setIsLoading(false)

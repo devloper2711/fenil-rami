@@ -2,32 +2,20 @@ import React from 'react'
 import { Helmet } from 'react-helmet-async'
 import { Link } from 'react-router-dom'
 import { LuPrinter, LuDownload, LuArrowLeft } from 'react-icons/lu'
-import {
-  useProfile,
-  useExperience,
-  useEducation,
-} from '../hooks/usePortfolio'
+import { profileData } from '../data/profile'
+import { experienceData } from '../data/experience'
+import { educationData } from '../data/education'
 import { Container } from '../components/ui/Container'
 import { Button } from '../components/ui/Button'
-import { Skeleton } from '../components/ui/Skeleton'
 import { trackEvent } from '../lib/analytics'
 
 export default function Resume() {
-  const { data: profile, isLoading: isProfileLoading } = useProfile()
-  const { data: experience = [] } = useExperience()
-  const { data: education = [] } = useEducation()
+  const profile = profileData
+  const experience = experienceData
+  const education = educationData
 
   const handlePrint = () => {
     window.print()
-  }
-
-  if (isProfileLoading) {
-    return (
-      <Container className="py-16 space-y-6">
-        <Skeleton className="h-10 w-48 rounded-lg" />
-        <Skeleton className="h-96 w-full rounded-2xl" />
-      </Container>
-    )
   }
 
   const primaryExp = experience[0] || {}
@@ -81,7 +69,7 @@ export default function Resume() {
             </Button>
 
             <Button
-              href={profile?.resumeUrl || '/api/v1/resume/'}
+              href="/Fenil_Rami_Resume.pdf"
               download="Fenil_Rami_Resume.pdf"
               variant="primary"
               size="sm"

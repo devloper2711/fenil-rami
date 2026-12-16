@@ -1,131 +1,97 @@
-import React from 'react'
+import React, { useEffect, useState, useRef, lazy, Suspense, startTransition } from 'react'
 import { Helmet } from 'react-helmet-async'
-import {
-  useProfile,
-  useProjects,
-  useSkills,
-  useExperience,
-  useEducation,
-  useLeadership,
-  useCertificates,
-  useHackathons,
-  useAchievements,
-  useTestimonials,
-  useSettings,
-  useFocusAreas,
-  useCompetencies,
-  useStats,
-  useJourney,
-} from '../hooks/usePortfolio'
+import { siteMeta } from '../data/content'
 import { HeroSection } from '../components/sections/HeroSection'
-import { OverviewSection } from '../components/sections/OverviewSection'
-import { FeaturedWorkSection } from '../components/sections/FeaturedWorkSection'
-import { CoreCompetenciesSection } from '../components/sections/CoreCompetenciesSection'
-import { SkillsSection } from '../components/sections/SkillsSection'
-import { JourneySection } from '../components/sections/JourneySection'
-import { LeadershipSection } from '../components/sections/LeadershipSection'
-import {
-  CertificatesSection,
-  HackathonsSection,
-  AchievementsSection,
-  TestimonialsSection,
-} from '../components/sections/HiddenWhenEmptySection'
-import { ContactSection } from '../components/sections/ContactSection'
-import { Skeleton } from '../components/ui/Skeleton'
-import { Container } from '../components/ui/Container'
+import { AboutSection } from '../components/sections/AboutSection'
+import { DoorsSection } from '../components/sections/DoorsSection'
+
+const HomeBelowFold = lazy(() => import('./HomeBelowFold'))
 
 export default function Home() {
-  const { data: profile, isLoading: isProfileLoading } = useProfile()
-  const { data: projects = [], isLoading: isProjectsLoading } = useProjects()
-  const { data: skills = [], isLoading: isSkillsLoading } = useSkills()
-  const { data: experience = [] } = useExperience()
-  const { data: education = [] } = useEducation()
-  const { data: leadership = [] } = useLeadership()
-  const { data: certificates = [] } = useCertificates()
-  const { data: hackathons = [] } = useHackathons()
-  const { data: achievements = [] } = useAchievements()
-  const { data: testimonials = [] } = useTestimonials()
-  const { data: settings } = useSettings()
-  const { data: focusAreas = [] } = useFocusAreas()
-  const { data: competencies = [] } = useCompetencies()
-  const { data: stats = [] } = useStats()
-  const { data: journey = [] } = useJourney()
+  const sentinelRef = useRef(null)
+  const [showBelowFold, setShowBelowFold] = useState(() => {
+    if (typeof window === 'undefined') return true
+    if (window.innerWidth >= 768) return true
+    return Boolean(window.location.hash)
+  })
 
-  if (!profile && (isProfileLoading || isProjectsLoading || isSkillsLoading)) {
-    return (
-      <Container className="py-24 space-y-12">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
-          <div className="md:col-span-8 space-y-4">
-            <Skeleton className="h-6 w-32 rounded-full" />
-            <Skeleton className="h-16 w-3/4 rounded-xl" />
-            <Skeleton className="h-6 w-1/2 rounded-lg" />
-            <Skeleton className="h-24 w-full rounded-xl" />
-          </div>
-          <div className="md:col-span-4">
-            <Skeleton className="h-80 w-full rounded-2xl" />
-          </div>
-        </div>
-      </Container>
-    )
-  }
+  useEffect(() => {
+    if (showBelowFold) return undefined
+
+    const reveal = () => {
+      startTransition(() => setShowBelowFold(true))
+    }
+
+    const onScroll = () => {
+      if (window.scrollY > 20) reveal()
+    }
+
+    window.addEventListener('portfolio:ensure-sections', reveal)
+    window.addEventListener('hashchange', reveal)
+    window.addEventListener('touchstart', reveal, { passive: true, once: true })
+    window.addEventListener('pointerdown', reveal, { passive: true, once: true })
+    window.addEventListener('keydown', reveal, { passive: true, once: true })
+    window.addEventListener('scroll', onScroll, { passive: true })
+
+    let obs
+    const el = sentinelRef.current
+    if (el && typeof IntersectionObserver !== 'undefined') {
+      obs = new IntersectionObserver(
+        (entries) => {
+          if (entries[0]?.isIntersecting) {
+            reveal()
+            obs.disconnect()
+          }
+        },
+        { rootMargin: '500px 0px' }
+      )
+      obs.observe(el)
+    }
+
+    const idleTimer = window.setTimeout(reveal, 2400)
+
+    return () => {
+      window.clearTimeout(idleTimer)
+      window.removeEventListener('portfolio:ensure-sections', reveal)
+      window.removeEventListener('hashchange', reveal)
+      window.removeEventListener('touchstart', reveal)
+      window.removeEventListener('pointerdown', reveal)
+      window.removeEventListener('keydown', reveal)
+      window.removeEventListener('scroll', onScroll)
+      if (obs) obs.disconnect()
+    }
+  }, [showBelowFold])
 
   return (
     <>
       <Helmet>
-        <title>{settings?.seoTitle || 'Fenil Rami - Python Backend & Full Stack Developer'}</title>
-        <meta
-          name="description"
-          content={
-            settings?.seoDescription ||
-            'Portfolio of Fenil Rami, Python Backend & Full Stack Developer building enterprise web apps with Django and React.'
-          }
-        />
-        <link rel="canonical" href="https://fenilrami.com/" />
-        <meta property="og:title" content="Fenil Rami - Python Backend & Full Stack Developer" />
-        <meta property="og:description" content="Portfolio of Fenil Rami, Python Backend & Full Stack Developer building enterprise web apps with Django and React." />
-        <meta property="og:url" content="https://fenilrami.com/" />
-        <meta property="og:image" content="https://fenilrami.com/og-image.png" />
+        <title>{siteMeta.title}</title>
+        <meta name="description" content={siteMeta.description} />
+        <meta property="og:title" content={siteMeta.title} />
+        <meta property="og:description" content={siteMeta.description} />
+        <meta property="og:image" content={siteMeta.ogImage} />
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content="Fenil Rami - Python Backend & Full Stack Developer" />
-        <meta name="twitter:description" content="Portfolio of Fenil Rami, Python Backend & Full Stack Developer building enterprise web apps with Django and React." />
-        <meta name="twitter:image" content="https://fenilrami.com/og-image.png" />
+        <meta name="twitter:title" content={siteMeta.title} />
+        <meta name="twitter:description" content={siteMeta.description} />
+        <meta name="twitter:image" content={siteMeta.ogImage} />
       </Helmet>
 
       {/* 1. Hero */}
-      <HeroSection profile={profile} />
+      <HeroSection />
 
-      {/* 2. Overview */}
-      <OverviewSection
-        profile={profile}
-        projects={projects}
-        settings={settings}
-        focusAreas={focusAreas}
-        stats={stats}
-      />
+      {/* 2. About Me */}
+      <AboutSection />
 
-      {/* 3. Featured Work */}
-      <FeaturedWorkSection projects={projects} />
+      {/* 3. Doors */}
+      <DoorsSection />
 
-      {/* 4. Core Competencies */}
-      <CoreCompetenciesSection competencies={competencies} />
+      <div ref={sentinelRef} className="h-0 w-full overflow-hidden" aria-hidden="true" />
 
-      {/* 5. Skills */}
-      <SkillsSection skills={skills} />
-
-      {/* 5. Journey */}
-      <JourneySection experience={experience} education={education} journey={journey} />
-
-      {/* 6. Leadership */}
-      <LeadershipSection leadership={leadership} />
-
-      {/* 7. Hidden when empty sections */}
-      <CertificatesSection certificates={certificates} />
-      <HackathonsSection hackathons={hackathons} />
-      <AchievementsSection achievements={achievements} />
-      <TestimonialsSection testimonials={testimonials} />
-
-      {/* 8. Contact */}
-      <ContactSection profile={profile} settings={settings} />
+      {showBelowFold && (
+        <Suspense fallback={null}>
+          <HomeBelowFold />
+        </Suspense>
+      )}
     </>
   )
 }

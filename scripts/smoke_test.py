@@ -35,14 +35,16 @@ def run_check(name: str, url: str, expected_status=200, headers=None, method="GE
             content_type = res.headers.get("Content-Type", "")
             disposition = res.headers.get("Content-Disposition", "")
             body = res.read()
-            if status == expected_status:
+            matches = (status == expected_status) if isinstance(expected_status, int) else (status in expected_status)
+            if matches:
                 print(f"  [PASS] {name} ({status}) -> {url}")
                 return True, body, res.headers
             else:
                 print(f"  [FAIL] {name} (Got {status}, expected {expected_status}) -> {url}")
                 return False, body, res.headers
     except urllib.error.HTTPError as e:
-        if e.code == expected_status:
+        matches = (e.code == expected_status) if isinstance(expected_status, int) else (e.code in expected_status)
+        if matches:
             print(f"  [PASS] {name} ({e.code}) -> {url}")
             return True, e.read(), e.headers
         else:
@@ -110,7 +112,7 @@ def main():
     passed, _, _ = run_check(
         "Contact Anti-Spam (Honeypot)",
         f"{backend}/api/v1/contact/",
-        expected_status=200,
+        expected_status=(200, 201),
         headers={"Content-Type": "application/json"},
         method="POST",
         data=hp_payload

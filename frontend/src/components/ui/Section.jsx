@@ -2,11 +2,13 @@ import React from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import clsx from 'clsx'
 import { Container } from './Container'
+import { RevealHeading } from './RevealHeading'
 import { sectionRevealVariants } from '../../lib/motion'
 
 export function Section({
   id,
   eyebrow,
+  eyebrowColor,
   title,
   description,
   children,
@@ -20,23 +22,27 @@ export function Section({
   const headingId = id ? `${id}-heading` : undefined
 
   const headerContent = (eyebrow || title || description) && (
-    <div className="mb-10 md:mb-14 flex flex-col md:flex-row md:items-end justify-between gap-4">
+    <div className="mb-12 md:mb-16 flex flex-col md:flex-row md:items-end justify-between gap-6">
       <div className="max-w-2xl">
         {eyebrow && (
-          <p className="font-mono text-xs uppercase tracking-wider text-accent-1 dark:text-accent-2 mb-2">
+          <p
+            className="font-mono text-[11px] uppercase tracking-[0.22em] mb-3 font-semibold"
+            style={{ color: eyebrowColor || 'var(--primary-strong)' }}
+          >
             {eyebrow}
           </p>
         )}
         {title && (
-          <h2
+          <RevealHeading
+            as="h2"
             id={headingId}
-            className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-text"
+            className="font-heading text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-[-0.03em] text-text leading-[1.1]"
           >
             {title}
-          </h2>
+          </RevealHeading>
         )}
         {description && (
-          <p className="mt-3 text-base sm:text-lg text-text-muted leading-relaxed">
+          <p className="mt-4 text-base sm:text-lg text-text-muted leading-relaxed">
             {description}
           </p>
         )}
@@ -57,7 +63,7 @@ export function Section({
       <section
         id={id}
         aria-labelledby={headingId}
-        className={clsx('py-16 md:py-28 relative', className)}
+        className={clsx('py-20 md:py-28 relative', className)}
         {...props}
       >
         {sectionContent}
@@ -69,10 +75,10 @@ export function Section({
     <motion.section
       id={id}
       aria-labelledby={headingId}
-      className={clsx('py-16 md:py-28 relative', className)}
+      className={clsx('py-16 md:py-24 relative', className)}
       initial="hidden"
       whileInView="visible"
-      viewport={{ once: true, margin: '-60px' }}
+      viewport={{ once: true, amount: 'some' }}
       variants={sectionRevealVariants}
       {...props}
     >

@@ -1,244 +1,255 @@
-import React from 'react'
-import { LuGraduationCap, LuBriefcase, LuCode, LuRocket } from 'react-icons/lu'
+import React, { useState, useEffect, useRef } from 'react'
+import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from 'framer-motion'
+import { doorAccentStyles, experienceHighlight, timeline } from '../../data/content'
 import { Section } from '../ui/Section'
 import { Card } from '../ui/Card'
-import { Badge } from '../ui/Badge'
+import { TRANSITION_EASE } from '../../lib/motion'
 
-export function JourneySection({ experience = [], education = [], journey = [] }) {
-  const edu = education[0] || {}
-  const exp = experience[0] || {}
+export function JourneySection() {
+  const [activeIndex, setActiveIndex] = useState(0)
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 767px)').matches : false
+  )
+  const shouldReduceMotion = useReducedMotion()
+  const timelineRef = useRef(null)
+  const itemRefs = useRef([])
 
-  const timelineItems =
-    journey && journey.length > 0
-      ? journey.map((item) => {
-          let icon = <LuCode className="w-5 h-5 text-accent-1 dark:text-accent-2" />
-          let badge = <Badge variant="default">Project</Badge>
-          let org = ''
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)')
+    const onChange = (e) => setIsMobile(e.matches)
+    setIsMobile(mq.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
 
-          if (item.kind === 'education') {
-            icon = <LuGraduationCap className="w-5 h-5 text-accent-1 dark:text-accent-2" />
-            badge = <Badge variant="accent">Academic Foundation</Badge>
-            org = edu.institution || 'Gandhinagar University'
-          } else if (item.kind === 'experience') {
-            icon = <LuBriefcase className="w-5 h-5 text-accent-1 dark:text-accent-2" />
-            badge = <Badge variant="success" showDot={true}>Active Internship</Badge>
-            org = exp.company || 'Vibe Tech Labs'
-          } else if (item.kind === 'milestone') {
-            icon = <LuRocket className="w-5 h-5 text-accent-1 dark:text-accent-2" />
-            badge = <Badge variant="warning" showDot={true}>Active Development</Badge>
-            org = 'Django 5 · DRF · PostgreSQL'
-          } else if (item.title?.includes('Interior')) {
-            badge = <Badge variant="default">Django Project</Badge>
-            org = 'Learning Project (Django)'
-          } else if (item.title?.includes('CMHP')) {
-            badge = <Badge variant="accent">Enterprise Frontend</Badge>
-            org = 'Independent Build · Vibe Tech Labs'
-          } else if (item.title?.includes('HR University Portal')) {
-            badge = <Badge variant="warning">In Progress</Badge>
-            org = 'University Platform'
-          } else if (item.title?.includes('HR University Django')) {
-            badge = <Badge variant="warning" showDot={true}>Active Development</Badge>
-            org = 'Django 5 · DRF · PostgreSQL'
-          }
+  const { scrollYProgress } = useScroll({
+    target: timelineRef,
+    offset: ['start 75%', 'end 68%'],
+  })
+  const lineScaleY = useSpring(scrollYProgress, {
+    stiffness: 160,
+    damping: 26,
+    mass: 0.3,
+  })
 
-          return {
-            period: item.dateLabel || item.date_label || '',
-            title: item.title,
-            organization: org,
-            location: item.kind === 'experience' ? exp.location : '',
-            icon,
-            badge,
-            content: (
-              <div className="space-y-2 text-sm text-text-muted">
-                <p>{item.description}</p>
-                {item.kind === 'education' && (
-                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface-2 border border-border text-xs font-mono font-semibold text-text">
-                    <span>{edu.grade || 'Latest SGPA: 8.77 / 10 (Semester 6)'}</span>
-                  </div>
-                )}
-                {item.kind === 'experience' && exp.bullets && (
-                  <ul className="space-y-2 list-disc list-outside pl-4 marker:text-accent-1 dark:marker:text-accent-2 pt-1">
-                    {exp.bullets.map((bullet, idx) => (
-                      <li key={idx} className="leading-relaxed">
-                        {bullet}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            ),
+  useEffect(() => {
+    const elements = itemRefs.current.filter(Boolean)
+    if (!elements.length) return
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const idx = Number(entry.target.getAttribute('data-index'))
+            if (!Number.isNaN(idx)) {
+              setActiveIndex(idx)
+            }
           }
         })
-      : [
-          {
-            period: '2023 - 2027',
-            type: 'Education',
-            title: edu.degree || 'Bachelor of Information Technology',
-            organization: edu.institution || 'Gandhinagar University',
-            icon: <LuGraduationCap className="w-5 h-5 text-accent-1 dark:text-accent-2" />,
-            badge: <Badge variant="accent">Academic Foundation</Badge>,
-            content: (
-              <div className="space-y-2 text-sm text-text-muted">
-                <p>
-                  Enrolled in Bachelor of Information Technology, establishing fundamental knowledge
-                  in software engineering, data structures, algorithms, and database management.
-                </p>
-                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface-2 border border-border text-xs font-mono font-semibold text-text">
-                  <span>{edu.grade || 'Latest SGPA: 8.77 / 10 (Semester 6)'}</span>
-                </div>
-              </div>
-            ),
-          },
-          {
-            period: 'Project Milestone',
-            type: 'Project',
-            title: 'Interior Design Studio',
-            organization: 'Learning Project (Django)',
-            icon: <LuCode className="w-5 h-5 text-accent-1 dark:text-accent-2" />,
-            badge: <Badge variant="default">Django Project</Badge>,
-            content: (
-              <div className="text-sm text-text-muted space-y-2">
-                <p>
-                  Developed a Django website with product and project showcase pages, user
-                  authentication, session handling, OTP-verified password recovery, and an
-                  admin-managed dynamic gallery.
-                </p>
-                <p className="text-xs text-text-subtle italic">
-                  Built as a learning replica of a commercial website with sample data.
-                </p>
-              </div>
-            ),
-          },
-          {
-            period: `${exp.start || 'Jun 2026'} - ${exp.end || 'Present'}`,
-            type: 'Experience',
-            title: exp.role || 'Python Developer Intern',
-            organization: exp.company || 'Vibe Tech Labs',
-            location: exp.location || 'Ahmedabad',
-            icon: <LuBriefcase className="w-5 h-5 text-accent-1 dark:text-accent-2" />,
-            badge: <Badge variant="success" showDot={true}>Active Internship</Badge>,
-            content: (
-              <div className="text-sm text-text-muted space-y-3">
-                <ul className="space-y-2 list-disc list-outside pl-4 marker:text-accent-1 dark:marker:text-accent-2">
-                  {exp.bullets?.map((bullet, idx) => (
-                    <li key={idx} className="leading-relaxed">
-                      {bullet}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ),
-          },
-          {
-            period: 'Project Milestone',
-            type: 'Project',
-            title: 'CMHP Pharma ERP Frontend',
-            organization: 'Independent Build · Vibe Tech Labs',
-            icon: <LuCode className="w-5 h-5 text-accent-1 dark:text-accent-2" />,
-            badge: <Badge variant="accent">Enterprise Frontend</Badge>,
-            content: (
-              <div className="text-sm text-text-muted space-y-2">
-                <p>
-                  Independently built the entire React frontend for a two-company pharmaceutical ERP
-                  (CMHP Pharma &amp; Tej Biocare), spanning workspaces, HRMS, multi-role orders, stock
-                  ledgers, BMR digital batch manufacturing records, QC/QA, and GST invoicing.
-                </p>
-              </div>
-            ),
-          },
-          {
-            period: 'Project Milestone',
-            type: 'Project',
-            title: 'HR University Portal',
-            organization: 'University Platform',
-            icon: <LuCode className="w-5 h-5 text-accent-1 dark:text-accent-2" />,
-            badge: <Badge variant="warning">In Progress</Badge>,
-            content: (
-              <div className="text-sm text-text-muted space-y-2">
-                <p>
-                  Constructed the interactive frontend with an animated intro, live counters, event
-                  directories, placement metrics, and admission workflows.
-                </p>
-              </div>
-            ),
-          },
-          {
-            period: 'Now',
-            type: 'Milestone',
-            title: 'HR University Django Backend',
-            organization: 'Django 5 · DRF · PostgreSQL',
-            icon: <LuRocket className="w-5 h-5 text-accent-1 dark:text-accent-2" />,
-            badge: <Badge variant="warning" showDot={true}>Active Development</Badge>,
-            content: (
-              <div className="text-sm text-text-muted space-y-2">
-                <p>
-                  Architecting and implementing the Django 5 backend with Django REST Framework and
-                  PostgreSQL: 11 decoupled apps, 32 models, and 38 REST API endpoints for complete
-                  university data management.
-                </p>
-              </div>
-            ),
-          },
-        ]
+      },
+      {
+        rootMargin: '-32% 0px -48% 0px',
+        threshold: 0.1,
+      }
+    )
+
+    elements.forEach((el) => observer.observe(el))
+    return () => observer.disconnect()
+  }, [])
+
+  const activeEntry = timeline[activeIndex] || timeline[0]
+  const activeColor =
+    activeEntry.accentKey === 'ai' ? 'var(--accent-strong)' : 'var(--primary-strong)'
 
   return (
     <Section
-      id="journey"
-      eyebrow="Chronology"
-      title="Education &amp; engineering journey."
-      description="A progression of hands-on software development, real enterprise applications, and academic rigour."
+      id="my-story"
+      eyebrow="My Story"
+      eyebrowColor="var(--primary-strong)"
+      title="Let's go back in time."
     >
-      <div className="relative max-w-4xl mx-auto">
-        {/* Central timeline line: left-aligned on mobile, centered on desktop */}
-        <div
-          className="absolute top-4 bottom-4 left-5 md:left-1/2 -translate-x-1/2 w-0.5 bg-border/80"
-          aria-hidden="true"
-        />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 max-md:gap-5 items-start">
+        {/* Left: Sticky Animated Year + About Copy */}
+        <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-6 max-md:space-y-4">
+          <div className="p-6 sm:p-8 max-md:p-4 max-md:rounded-2xl rounded-[22px] bg-[var(--cream)] border border-[var(--cream-border)] shadow-sm overflow-hidden theme-transition">
+            <span
+              className="font-mono text-[11px] uppercase tracking-[0.22em] font-semibold block mb-2"
+              style={{ color: activeColor }}
+            >
+              Timeline Milestone
+            </span>
 
-        <div className="space-y-8 md:space-y-12">
-          {timelineItems.map((item, idx) => {
-            const isEven = idx % 2 === 0
-            return (
-              <div
-                key={idx}
-                className="relative flex flex-col md:flex-row items-start md:items-center"
-              >
-                {/* Timeline node icon */}
-                <div
-                  className="absolute left-5 md:left-1/2 -translate-x-1/2 w-10 h-10 rounded-full bg-surface border-2 border-accent-1 dark:border-accent-2 flex items-center justify-center shadow-md z-10"
-                  aria-hidden="true"
+            <div className="h-20 sm:h-24 max-md:h-14 flex items-center overflow-hidden">
+              {shouldReduceMotion ? (
+                <span
+                  className="font-heading text-6xl sm:text-7xl max-md:text-5xl font-extrabold tracking-[-0.04em] tabular-nums"
+                  style={{ color: activeColor }}
                 >
-                  {item.icon}
-                </div>
+                  {activeEntry.year}
+                </span>
+              ) : (
+                <AnimatePresence mode="wait">
+                  <motion.span
+                    key={activeEntry.year + '-' + activeIndex}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -20 }}
+                    transition={{ duration: 0.3, ease: TRANSITION_EASE }}
+                    className="font-heading text-6xl sm:text-7xl max-md:text-5xl font-extrabold tracking-[-0.04em] tabular-nums"
+                    style={{ color: activeColor }}
+                  >
+                    {activeEntry.year}
+                  </motion.span>
+                </AnimatePresence>
+              )}
+            </div>
 
-                {/* Content Card with alternating columns on desktop */}
-                <div
-                  className={`w-full pl-14 md:pl-0 md:w-1/2 ${
-                    isEven ? 'md:pr-10 md:text-left' : 'md:ml-auto md:pl-10 md:text-left'
-                  }`}
+            <p className="font-mono text-xs uppercase tracking-[0.16em] text-text-muted mt-1">
+              {activeEntry.period}
+            </p>
+          </div>
+
+          <Card hoverable={false} className="p-6 sm:p-8 max-md:p-4 max-md:rounded-2xl space-y-4 max-md:space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border">
+              <div>
+                <h3
+                  className="font-mono text-[11px] uppercase tracking-[0.2em] font-semibold"
+                  style={{ color: 'var(--primary-strong)' }}
                 >
-                  <Card className="p-6 bg-surface/90">
-                    <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                      <span className="font-mono text-xs font-semibold text-accent-1 dark:text-accent-2 uppercase">
-                        {item.period}
-                      </span>
-                      {item.badge}
-                    </div>
-
-                    <h3 className="font-heading text-lg font-bold text-text mb-1">
-                      {item.title}
-                    </h3>
-                    <p className="text-xs font-medium text-text-subtle mb-4">
-                      {item.organization}
-                      {item.location ? ` · ${item.location}` : ''}
-                    </p>
-
-                    {item.content}
-                  </Card>
-                </div>
+                  Experience
+                </h3>
+                <p className="font-heading text-lg font-bold text-text mt-1">
+                  {experienceHighlight.role}
+                </p>
+                <p className="text-xs text-text-muted mt-0.5">
+                  {experienceHighlight.company}
+                </p>
               </div>
-            )
-          })}
+              <span
+                className="px-3 py-1 rounded-full font-mono text-[11px] font-semibold border"
+                style={{
+                  backgroundColor: 'var(--primary-soft)',
+                  borderColor: 'var(--primary-border)',
+                  color: 'var(--primary-strong)',
+                }}
+              >
+                {experienceHighlight.period}
+              </span>
+            </div>
+
+            <ol className="space-y-2.5 text-sm text-text-muted leading-relaxed">
+              {experienceHighlight.points.map((point, i) => (
+                <li key={i} className="flex items-start gap-2.5">
+                  <span
+                    className="font-mono text-xs font-bold mt-0.5 shrink-0"
+                    style={{ color: 'var(--primary-strong)' }}
+                  >
+                    {i + 1}.
+                  </span>
+                  <span>{point}</span>
+                </li>
+              ))}
+            </ol>
+          </Card>
+        </div>
+
+        {/* Right: Self-drawing Vertical Timeline with Pop Nodes & Alternating Slide Cards */}
+        <div ref={timelineRef} className="lg:col-span-7 relative pl-7 sm:pl-10 max-md:pl-5 overflow-x-clip">
+          {/* Track background */}
+          <div
+            aria-hidden="true"
+            className="absolute left-3 sm:left-4 max-md:left-2 top-3 bottom-3 w-px bg-border"
+          />
+          {/* Self-drawing Teal progress line */}
+          {!shouldReduceMotion && (
+            <motion.div
+              aria-hidden="true"
+              className="absolute left-3 sm:left-4 max-md:left-2 top-3 bottom-3 w-[2px] -ml-[0.5px] origin-top will-change-transform"
+              style={{
+                scaleY: lineScaleY,
+                backgroundColor: 'var(--primary)',
+              }}
+            />
+          )}
+
+          <div className="space-y-7 max-md:space-y-4">
+            {timeline.map((entry, idx) => {
+              const isActive = idx === activeIndex
+              const isOrange = entry.accentKey === 'ai'
+              const accent = doorAccentStyles[entry.accentKey] || doorAccentStyles.backend
+              const labelColor = isOrange ? 'var(--accent-strong)' : 'var(--primary-strong)'
+              const dotColor = isOrange ? 'var(--accent)' : 'var(--primary)'
+              const slideOffsetX = isMobile ? 0 : idx % 2 === 0 ? -24 : 24
+              return (
+                <div
+                  key={entry.id}
+                  ref={(el) => {
+                    itemRefs.current[idx] = el
+                  }}
+                  data-index={idx}
+                  onMouseEnter={() => setActiveIndex(idx)}
+                  className="relative"
+                >
+                  {/* Pop-in Node Dot */}
+                  <motion.span
+                    aria-hidden="true"
+                    initial={shouldReduceMotion ? undefined : { scale: 0.4, opacity: 0 }}
+                    whileInView={shouldReduceMotion ? undefined : { scale: isActive ? 1.25 : 1, opacity: 1 }}
+                    viewport={{ once: true, amount: 'some' }}
+                    transition={{ duration: 0.35, ease: TRANSITION_EASE }}
+                    className={`absolute -left-[22px] sm:-left-[30px] max-md:-left-[18px] top-7 max-md:top-5 w-3.5 h-3.5 max-md:w-3 max-md:h-3 rounded-full border-2 border-bg transition-colors duration-300 ${
+                      isActive ? '' : 'bg-surface-2'
+                    }`}
+                    style={
+                      isActive
+                        ? {
+                            backgroundColor: dotColor,
+                            boxShadow: `0 0 12px ${dotColor}`,
+                          }
+                        : undefined
+                    }
+                  />
+
+                  <motion.div
+                    initial={shouldReduceMotion ? undefined : { opacity: 0, x: slideOffsetX }}
+                    whileInView={shouldReduceMotion ? undefined : { opacity: 1, x: 0 }}
+                    viewport={{ once: true, amount: 'some' }}
+                    transition={{ duration: 0.48, delay: 0.05, ease: TRANSITION_EASE }}
+                    className="will-change-transform"
+                  >
+                    <Card
+                      className="p-6 sm:p-7 max-md:p-3.5 max-md:rounded-2xl transition-all duration-300"
+                      style={
+                        isActive
+                          ? { borderColor: accent.borderVar }
+                          : undefined
+                      }
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                        <span
+                          className="font-mono text-xs uppercase tracking-[0.18em] font-semibold"
+                          style={{ color: labelColor }}
+                        >
+                          {entry.period}
+                        </span>
+                        <span className="font-mono text-xs text-text-muted">
+                          {entry.organization}
+                        </span>
+                      </div>
+
+                      <h3 className="font-heading text-xl sm:text-2xl font-bold text-text mb-2.5">
+                        {entry.title}
+                      </h3>
+
+                      <p className="text-sm sm:text-base text-text-muted leading-relaxed">
+                        {entry.description}
+                      </p>
+                    </Card>
+                  </motion.div>
+                </div>
+              )
+            })}
+          </div>
         </div>
       </div>
     </Section>

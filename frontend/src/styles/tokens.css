@@ -1,51 +1,116 @@
 :root {
-  /* Light theme default */
-  --color-bg: #F6F7FB;
-  --color-bg-elevated: #FFFFFF;
-  --color-surface: #FFFFFF;
-  --color-surface-2: #F1F3F9;
-  --color-border: #E3E7F0;
-  --color-border-strong: #CBD2E0;
-  --color-text: #0E1424;
-  --color-text-muted: #4B566B;
-  --color-text-subtle: #6B768B;
-  --color-accent-1: #4F46E5;
-  --color-accent-2: #0891B2;
-  --color-accent-glow: rgba(79, 70, 229, 0.16);
-  --color-success: #059669;
-  --color-warning: #B45309;
+  color-scheme: light dark;
+
+  /* LIGHT THEME: Cool Neutrals + Primary Blue (#2553E6) + Coral Highlight (#FF6B4A) */
+  --bg: #F6F8FC;
+  --surface: #FFFFFF;
+  --surface-2: #EEF2FA;
+  --cream: #EDF2FD;
+  --border: #DDE3EF;
+  --border-strong: #C6D0E4;
+  --text: #131A2B;
+  --muted: #56607A;
+
+  --primary: #2553E6;
+  --primary-text: #FFFFFF;
+  --primary-strong: #1B42C4;
+  --primary-bright: #4D74F0;
+  --primary-soft: rgba(37, 83, 230, 0.10);
+  --primary-border: rgba(37, 83, 230, 0.28);
+
+  /* Coral used for small highlights (dots/markers), never small text on white */
+  --accent: #FF6B4A;
+  --accent-strong: #131A2B;
+  --accent-soft: rgba(255, 107, 74, 0.12);
+  --accent-border: rgba(255, 107, 74, 0.34);
+
+  --cream-border: #D2DCF5;
+
+  /* Compatibility aliases */
+  --color-bg: var(--bg);
+  --color-bg-elevated: var(--surface-2);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text: var(--text);
+  --color-text-muted: var(--muted);
+  --color-text-subtle: var(--muted);
+  --color-glass: rgba(246, 248, 252, 0.92);
+
+  --color-success: var(--primary);
+  --color-warning: var(--accent);
   --color-danger: #DC2626;
 
-  --radius-card: 20px;
+  --radius-card: 22px;
   --radius-box: 16px;
-  --radius-btn: 12px;
+  --radius-btn: 9999px;
 
-  --shadow-card: 0 4px 20px -2px rgba(14, 20, 36, 0.05);
-  --shadow-card-hover: 0 14px 32px -4px rgba(79, 70, 229, 0.14);
+  --shadow-card: 0 6px 24px -8px rgba(19, 26, 43, 0.06);
+  --shadow-card-hover: 0 14px 32px -10px rgba(37, 83, 230, 0.14);
 }
 
-.dark {
-  /* Dark theme */
-  --color-bg: #0B0E14;
-  --color-bg-elevated: #0F131B;
-  --color-surface: #121722;
-  --color-surface-2: #171D2A;
-  --color-border: #232B3B;
-  --color-border-strong: #2F3A4F;
-  --color-text: #E7EBF3;
-  --color-text-muted: #9AA5B8;
-  --color-text-subtle: #6F7A8E;
-  --color-accent-1: #6366F1;
-  --color-accent-2: #22D3EE;
-  --color-accent-glow: rgba(99, 102, 241, 0.25);
-  --color-success: #34D399;
-  --color-warning: #FBBF24;
-  --color-danger: #F87171;
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #0E1424;
+    --surface: #161E33;
+    --surface-2: #1D2742;
+    --cream: #1A233B;
+    --border: #26304A;
+    --border-strong: #354266;
+    --text: #EDF1FA;
+    --muted: #9AA6C3;
 
-  --radius-card: 20px;
-  --radius-box: 16px;
-  --radius-btn: 12px;
+    --primary: #6B8CFF;
+    --primary-text: #0E1424;
+    --primary-strong: #8FA9FF;
+    --primary-bright: #6B8CFF;
+    --primary-soft: rgba(107, 140, 255, 0.14);
+    --primary-border: rgba(107, 140, 255, 0.32);
 
-  --shadow-card: 0 4px 24px -2px rgba(0, 0, 0, 0.4);
-  --shadow-card-hover: 0 16px 36px -4px rgba(99, 102, 241, 0.22);
+    --accent: #FF8466;
+    --accent-strong: #EDF1FA;
+    --accent-soft: rgba(255, 132, 102, 0.14);
+    --accent-border: rgba(255, 132, 102, 0.34);
+
+    --cream-border: #2B3654;
+    --color-glass: rgba(14, 20, 36, 0.90);
+
+    --shadow-card: 0 10px 30px -10px rgba(4, 8, 18, 0.55);
+    --shadow-card-hover: 0 18px 38px -12px rgba(107, 140, 255, 0.18);
+  }
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0E1424;
+  --surface: #161E33;
+  --surface-2: #1D2742;
+  --cream: #1A233B;
+  --border: #26304A;
+  --border-strong: #354266;
+  --text: #EDF1FA;
+  --muted: #9AA6C3;
+
+  --primary: #6B8CFF;
+  --primary-text: #0E1424;
+  --primary-strong: #8FA9FF;
+  --primary-bright: #6B8CFF;
+  --primary-soft: rgba(107, 140, 255, 0.14);
+  --primary-border: rgba(107, 140, 255, 0.32);
+
+  --accent: #FF8466;
+  --accent-strong: #EDF1FA;
+  --accent-soft: rgba(255, 132, 102, 0.14);
+  --accent-border: rgba(255, 132, 102, 0.34);
+
+  --cream-border: #2B3654;
+  --color-glass: rgba(14, 20, 36, 0.90);
+
+  --shadow-card: 0 10px 30px -10px rgba(4, 8, 18, 0.55);
+  --shadow-card-hover: 0 18px 38px -12px rgba(107, 140, 255, 0.18);
+}
+
+html[data-theme='light'] {
+  color-scheme: light;
 }

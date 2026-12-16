@@ -6,7 +6,6 @@ import {
   ArrowUp,
   ArrowDown,
   Sparkles,
-  CheckCircle,
   Eye,
   EyeOff,
 } from 'lucide-react'

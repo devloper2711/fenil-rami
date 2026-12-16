@@ -1,13 +1,15 @@
 @import './tokens.css';
 
-/* Self-hosted fonts via @fontsource (swap enabled by default) */
-@import '@fontsource/sora/600.css';
-@import '@fontsource/sora/700.css';
+/* Self-hosted fonts via @fontsource for fast first render */
+@import '@fontsource/plus-jakarta-sans/600.css';
+@import '@fontsource/plus-jakarta-sans/700.css';
+@import '@fontsource/plus-jakarta-sans/800.css';
 @import '@fontsource/inter/400.css';
 @import '@fontsource/inter/500.css';
 @import '@fontsource/inter/600.css';
 @import '@fontsource/jetbrains-mono/400.css';
 @import '@fontsource/jetbrains-mono/500.css';
+@import '@fontsource/jetbrains-mono/600.css';
 @import './print.css';
 
 @tailwind base;
@@ -16,138 +18,428 @@
 
 @layer base {
   html {
-    scroll-behavior: smooth;
-    color-scheme: light dark;
+    background-color: var(--bg);
+    overflow-x: clip;
   }
 
   body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background-color: var(--color-bg);
-    color: var(--color-text);
-    font-size: 1.0625rem; /* ~17px */
+    background-color: var(--bg);
+    color: var(--text);
+    font-size: 1rem;
     line-height: 1.65;
-    transition: background-color 0.25s ease, color 0.25s ease;
+    overflow-x: clip;
+    transition: background-color 300ms ease, color 300ms ease;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Sora', sans-serif;
-    color: var(--color-text);
-    letter-spacing: -0.02em;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: var(--text);
+    letter-spacing: -0.03em;
     font-weight: 700;
   }
 
   h1 {
     font-size: clamp(2.5rem, 6vw, 4.5rem);
-    line-height: 1.05;
+    line-height: 1.04;
   }
 
   h2 {
-    font-size: clamp(1.75rem, 3.2vw, 2.5rem);
-    line-height: 1.15;
+    font-size: clamp(1.85rem, 3.6vw, 2.85rem);
+    line-height: 1.1;
   }
 
-  /* Accessible focus ring on every interactive element */
+  /* Accessible high-contrast focus ring */
   :focus-visible {
-    outline: 2px solid var(--color-accent-2) !important;
+    outline: 2px solid var(--primary) !important;
     outline-offset: 3px !important;
   }
 
-  /* Anchor scroll offset for sticky header */
   [id] {
     scroll-margin-top: 5.5rem;
   }
 }
 
-/* Background grid and dot patterns (CSS only) */
-.bg-grid-pattern {
-  background-size: 32px 32px;
-  background-image: 
-    linear-gradient(to right, rgba(99, 102, 241, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(99, 102, 241, 0.05) 1px, transparent 1px);
+/* Smooth theme transition across surfaces and borders */
+.theme-transition {
+  transition: background-color 300ms ease, color 300ms ease, border-color 300ms ease, box-shadow 300ms ease;
 }
 
-.dark .bg-grid-pattern {
-  background-image: 
-    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-}
-
-.bg-dot-pattern {
-  background-image: radial-gradient(rgba(99, 102, 241, 0.15) 1px, transparent 1px);
-  background-size: 24px 24px;
-}
-
-.dark .bg-dot-pattern {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
-  background-size: 24px 24px;
-}
-
-/* Glass effect for navbar */
+/* Clean navbar backdrop */
 .glass-nav {
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: var(--color-glass);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
-/* Accent gradient utility */
-.accent-gradient-text {
-  background: linear-gradient(135deg, var(--color-accent-1) 0%, var(--color-accent-2) 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+/* Hero background faint dot-grid and subtle drifting teal glow */
+.hero-dot-grid {
+  background-image: radial-gradient(var(--border-strong) 1px, transparent 1px);
+  background-size: 24px 24px;
+  mask-image: radial-gradient(ellipse 85% 75% at 50% 42%, black 30%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 42%, black 30%, transparent 100%);
 }
 
-.accent-gradient-bg {
-  background: linear-gradient(135deg, var(--color-accent-1) 0%, var(--color-accent-2) 100%);
+@keyframes hero-glow-drift {
+  0%, 100% {
+    transform: translate3d(-3%, -2%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(3%, 2%, 0) scale(1.06);
+  }
 }
 
-/* Bento card hover style */
+.hero-glow-drift {
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-glow-drift {
+    animation: hero-glow-drift 16s ease-in-out infinite;
+  }
+}
+
+/* Circular View Transitions API reveal on theme switch */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+/* Surface cards with subtle spotlight & border beam */
 .bento-card {
-  border-radius: var(--radius-card, 20px);
-  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), border-color 220ms ease, box-shadow 220ms ease;
+  position: relative;
+  border-radius: var(--radius-card, 22px);
+  box-shadow: var(--shadow-card);
+  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1), border-color 240ms ease, box-shadow 240ms ease, background-color 300ms ease;
+  transform-style: preserve-3d;
+  will-change: transform;
 }
+
+.bento-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 280ms ease;
+  background: radial-gradient(
+    260px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    var(--primary-soft),
+    transparent 70%
+  );
+  z-index: 0;
+}
+
+.bento-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 280ms ease;
+  background: radial-gradient(
+    220px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    var(--primary),
+    var(--accent) 45%,
+    transparent 75%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  z-index: 2;
+}
+
+.bento-card > * {
+  position: relative;
+  z-index: 1;
+}
+
 .bento-card:hover {
-  transform: translateY(-3px);
-  border-color: rgba(99, 102, 241, 0.45);
-  box-shadow: var(--shadow-card-hover);
-}
-.dark .bento-card:hover {
-  border-color: rgba(99, 102, 241, 0.6);
+  border-color: var(--primary-border);
   box-shadow: var(--shadow-card-hover);
 }
 
-/* Competency card hover effect */
-.competency-card {
-  border-radius: var(--radius-card, 20px);
-  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1), border-color 240ms ease, box-shadow 240ms ease;
-}
-.competency-card:hover {
-  transform: translateY(-4px);
-  border-color: var(--color-accent-1);
-  box-shadow: 0 16px 36px -4px var(--color-accent-glow);
-}
-.competency-card:hover .competency-icon {
-  transform: scale(1.1) rotate(4deg);
+@media (hover: hover) and (pointer: fine) {
+  .bento-card:hover::before,
+  .bento-card:hover::after {
+    opacity: 1;
+  }
 }
 
-/* Touch targets */
+/* 3D Perspective Doors: ajar on hover + warm light spill, full 700ms swing on click */
+.door-perspective {
+  perspective: 1300px;
+}
+
+.door-leaf {
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 300ms ease;
+  will-change: transform;
+}
+
+.door-light-spill {
+  opacity: 0;
+  transition: opacity 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.door-trigger:hover .door-light-spill,
+.door-trigger:focus-visible .door-light-spill {
+  opacity: 1;
+}
+
+.door-trigger:hover .door-leaf[data-state='closed'],
+.door-trigger:focus-visible .door-leaf[data-state='closed'] {
+  transform: rotateY(-22deg);
+}
+
+.door-leaf[data-state='opening'] {
+  transform: rotateY(-88deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .door-trigger:hover .door-leaf[data-state='closed'],
+  .door-trigger:focus-visible .door-leaf[data-state='closed'] {
+    transform: rotateY(-6deg);
+  }
+  .door-leaf {
+    transition: opacity 220ms ease, transform 220ms ease;
+  }
+  .door-leaf[data-state='opening'] {
+    transform: rotateY(-16deg);
+    opacity: 0.3;
+  }
+  .bento-card::before,
+  .bento-card::after {
+    display: none;
+  }
+}
+
+/* Tech Stack Marquee (Opposite directions + pause on hover) */
+@keyframes tech-marquee-left {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes tech-marquee-right {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .marquee-track[data-direction='left'][data-paused='false'] {
+    animation: tech-marquee-left 36s linear infinite;
+  }
+  .marquee-track[data-direction='right'][data-paused='false'] {
+    animation: tech-marquee-right 38s linear infinite;
+  }
+  .marquee-wrapper:hover .marquee-track[data-paused='false'] {
+    animation-play-state: paused;
+  }
+}
+
+/* Native CSS scroll-driven progress bar (compositor thread) */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    @keyframes scroll-progress-grow {
+      from {
+        transform: scaleX(0);
+      }
+      to {
+        transform: scaleX(1);
+      }
+    }
+
+    .scroll-progress-bar {
+      animation: scroll-progress-grow auto linear;
+      animation-timeline: scroll();
+    }
+  }
+}
+
+/* Accessible native dialog scroll containment */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(11, 13, 18, 0.68);
+  backdrop-filter: blur(6px);
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 .touch-target {
   min-height: 44px;
   min-width: 44px;
 }
 
-/* Skip link */
 .skip-to-content {
   position: absolute;
   top: -100px;
   left: 1rem;
   z-index: 100;
   padding: 0.75rem 1.25rem;
-  background-color: var(--color-surface);
-  color: var(--color-text);
-  border: 1px solid var(--color-accent-1);
-  border-radius: 8px;
+  background-color: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--primary);
+  border-radius: 9999px;
   font-weight: 600;
   transition: top 0.2s ease-in-out;
 }
 .skip-to-content:focus {
   top: 1rem;
+}
+
+@keyframes digit-tick-in {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.digit-tick-in {
+  animation: digit-tick-in 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .digit-tick-in {
+    animation: none;
+  }
+}
+
+/* ============================================================================
+   MOBILE-ONLY RULES (max-width: 767px) & TOUCH DEVICES (hover: none)
+   Desktop/tablet (>= 768px) remains 100% unchanged above.
+   ============================================================================ */
+@media (hover: none) {
+  .bento-card::before,
+  .bento-card::after {
+    display: none !important;
+  }
+  .bento-card:hover {
+    transform: none !important;
+    box-shadow: var(--shadow-card);
+  }
+  .door-trigger:hover .door-leaf[data-state='closed'] {
+    transform: none;
+  }
+  .door-trigger:hover .door-light-spill {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 767px) {
+  body {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* Safe-area & consistent 16px side gutters on phones */
+  header > div,
+  main .max-w-container,
+  footer > .max-w-container {
+    padding-left: max(16px, env(safe-area-inset-left)) !important;
+    padding-right: max(16px, env(safe-area-inset-right)) !important;
+  }
+
+  /* Consistent 40px section rhythm on mobile */
+  main section {
+    padding-top: 40px !important;
+    padding-bottom: 40px !important;
+  }
+
+  /* Mobile typographic scale via clamp(), labels >= 11px */
+  main section h2,
+  #contact-heading {
+    font-size: clamp(22px, 5.8vw, 26px) !important;
+    line-height: 1.15 !important;
+  }
+
+  main .bento-card h3,
+  main article h3 {
+    font-size: clamp(13px, 3.6vw, 15px) !important;
+    line-height: 1.25 !important;
+  }
+
+  main .bento-card p,
+  main article p {
+    font-size: clamp(11.5px, 3.1vw, 12.5px) !important;
+    line-height: 1.45 !important;
+  }
+
+  main .bento-card span,
+  main article span,
+  .chip,
+  [class*="font-mono"] {
+    font-size: max(11px, 0.6875rem);
+  }
+
+  /* Simplify heavy blur/glow compositing on phones */
+  .glass-nav {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: var(--surface) !important;
+  }
+
+  dialog::backdrop {
+    backdrop-filter: none !important;
+  }
+
+  .hero-glow-drift {
+    animation: none !important;
+  }
+
+  /* Minimum 40px tap targets on primary interactive controls */
+  header button,
+  header a,
+  footer a,
+  footer button,
+  #contact button,
+  #contact a,
+  main section a[class*="rounded-full"],
+  main section button[class*="rounded-full"] {
+    min-height: 40px;
+  }
+  footer ul li a {
+    display: inline-flex;
+    align-items: center;
+  }
 }

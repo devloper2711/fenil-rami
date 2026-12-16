@@ -1,251 +1,559 @@
-import React, { useState } from 'react'
-import { motion, useReducedMotion } from 'framer-motion'
-import { SiGithub } from 'react-icons/si'
-import { FaLinkedin } from 'react-icons/fa6'
-import { LuMail, LuArrowDown, LuFileDown } from 'react-icons/lu'
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
+import { LuFileDown, LuArrowDown, LuArrowRight } from 'react-icons/lu'
+import { profile } from '../../data/content'
+import { useIntro } from '../../context/IntroContext'
+import { useTheme } from '../../context/ThemeContext'
 import { Container } from '../ui/Container'
-import { Badge } from '../ui/Badge'
 import { Button } from '../ui/Button'
-import { IconButton } from '../ui/IconButton'
-import { Chip } from '../ui/Chip'
-import { TechIcon } from '../ui/TechIcon'
-import { heroContainerVariants, heroItemVariants } from '../../lib/motion'
+import { PillSlider } from '../ui/PillSlider'
+import { ContactIconRow } from '../ui/ContactIconRow'
+import { DeveloperDeskFallback } from '../hero/DeveloperDeskFallback'
+import { SkillsBookModal } from '../hero/SkillsBookModal'
+import { scrollToSection } from '../layout/Layout'
+import { TRANSITION_EASE } from '../../lib/motion'
 
-import { trackEvent } from '../../lib/analytics'
+const LazyDeveloperDesk3D = lazy(() => import('../hero/DeveloperDesk3D'))
 
-export function HeroSection({ profile }) {
+const HERO_MONO_STACK = ['Python', 'Django', 'React', 'REST APIs', 'PostgreSQL']
+
+function detectDesktop3DCapable() {
+  if (typeof window === 'undefined') return false
+  if (window.innerWidth < 768) return false
+
+  // Respect save-data or very low-power hardware
+  const nav = window.navigator
+  if (nav?.connection?.saveData) return false
+  if (typeof nav?.hardwareConcurrency === 'number' && nav.hardwareConcurrency <= 2) return false
+  if (typeof nav?.deviceMemory === 'number' && nav.deviceMemory <= 2) return false
+
+  try {
+    const canvas = document.createElement('canvas')
+    const gl =
+      canvas.getContext('webgl2', { failIfMajorPerformanceCaveat: true }) ||
+      canvas.getContext('webgl', { failIfMajorPerformanceCaveat: true }) ||
+      canvas.getContext('experimental-webgl')
+    return Boolean(gl && window.WebGLRenderingContext)
+  } catch {
+    return false
+  }
+}
+
+export function HeroSection() {
   const shouldReduceMotion = useReducedMotion()
-  const [imgError, setImgError] = useState(false)
+  const { introDone } = useIntro()
+  const { theme } = useTheme()
+  const isDark = theme === 'dark'
 
-  const techStackRow = [
-    { name: 'Python', iconName: 'SiPython' },
-    { name: 'Django', iconName: 'SiDjango' },
-    { name: 'Django REST Framework', iconName: 'TbApi' },
-    { name: 'React.js', iconName: 'SiReact' },
-    { name: 'PostgreSQL', iconName: 'SiPostgresql' },
-    { name: 'SQLite', iconName: 'SiSqlite' },
-    { name: 'RBAC', iconName: 'LuShieldCheck' },
-    { name: 'Redux', iconName: 'SiRedux' },
-  ]
+  const sectionRef = useRef(null)
+  const dollyTimeoutRef = useRef(null)
 
-  const MotionDiv = shouldReduceMotion ? 'div' : motion.div
+  const [roleIndex, setRoleIndex] = useState(0)
+  const [hasPainted, setHasPainted] = useState(false)
+  const [canRender3D, setCanRender3D] = useState(false)
+  const [isInView, setIsInView] = useState(true)
+  const [isTabVisible, setIsTabVisible] = useState(true)
+
+  const [lampOn, setLampOn] = useState(isDark)
+  const [skillsOpen, setSkillsOpen] = useState(false)
+  const [dollyActive, setDollyActive] = useState(false)
+  const [steamBurstCount, setSteamBurstCount] = useState(0)
+  const [hoverLabel, setHoverLabel] = useState(null)
+
+  // Re-sync lamp default whenever theme switches cleanly
+  useEffect(() => {
+    setLampOn(theme === 'dark')
+  }, [theme])
+
+  // Defer heavy 3D chunk mounting until after first paint + detect capabilities on resize
+  useEffect(() => {
+    const rafId = window.requestAnimationFrame(() => {
+      setHasPainted(true)
+      setCanRender3D(detectDesktop3DCapable())
+    })
+
+    const handleResize = () => {
+      setCanRender3D(detectDesktop3DCapable())
+    }
+
+    window.addEventListener('resize', handleResize, { passive: true })
+    return () => {
+      window.cancelAnimationFrame(rafId)
+      window.removeEventListener('resize', handleResize)
+    }
+  }, [])
+
+  // Pause 3D rendering when hero is off-screen or browser tab is hidden
+  useEffect(() => {
+    const el = sectionRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]) {
+          setIsInView(entries[0].isIntersecting)
+        }
+      },
+      { threshold: 0.05 }
+    )
+    observer.observe(el)
+
+    const handleVisibility = () => {
+      setIsTabVisible(!document.hidden)
+    }
+    document.addEventListener('visibilitychange', handleVisibility)
+
+    return () => {
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', handleVisibility)
+    }
+  }, [])
+
+  // Clean up pending timers on unmount
+  useEffect(() => {
+    return () => {
+      if (dollyTimeoutRef.current) clearTimeout(dollyTimeoutRef.current)
+    }
+  }, [])
+
+  // Role rotation starts only after the intro completes
+  useEffect(() => {
+    if (!introDone || shouldReduceMotion || !profile.roles || profile.roles.length <= 1) return
+    const interval = setInterval(() => {
+      setRoleIndex((prev) => (prev + 1) % profile.roles.length)
+    }, 2500)
+    return () => clearInterval(interval)
+  }, [introDone, shouldReduceMotion])
+
+  // Scroll parallax/scale/fade on desk scene as visitor scrolls past hero
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start start', 'end start'],
+  })
+  const { scrollY } = useScroll()
+  const glowY = useTransform(scrollY, [0, 500], [0, 48])
+  const deskScale = useTransform(scrollYProgress, [0, 1], [1, 0.9])
+  const deskY = useTransform(scrollYProgress, [0, 1], [0, 52])
+  const deskOpacity = useTransform(scrollYProgress, [0, 0.85], [1, 0.2])
+
+  const currentRole = profile.roles?.[roleIndex] || 'Python Backend Developer'
+  const longestRole = (profile.roles || [currentRole]).reduce(
+    (longest, role) => (role.length > longest.length ? role : longest),
+    ''
+  )
+
+  const handleLaptopClick = () => {
+    scrollToSection('projects')
+  }
+
+  const handleSkillsClick = () => {
+    setSkillsOpen(true)
+  }
+
+  const handleLampToggle = () => {
+    setLampOn((prev) => !prev)
+  }
+
+  const handleMugClick = () => {
+    setSteamBurstCount((prev) => prev + 1)
+  }
+
+  const handleSlideStartComplete = () => {
+    if (shouldReduceMotion) {
+      scrollToSection('doors')
+      return
+    }
+    setDollyActive(true)
+    if (dollyTimeoutRef.current) clearTimeout(dollyTimeoutRef.current)
+    dollyTimeoutRef.current = setTimeout(() => {
+      setDollyActive(false)
+      scrollToSection('doors')
+    }, 520)
+  }
+
+  const use3DDesk = hasPainted && canRender3D && !shouldReduceMotion
+  const scenePaused = !isInView || !isTabVisible || skillsOpen
+  const isMobileViewport =
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches
+  const MotionDiv = shouldReduceMotion || isMobileViewport ? 'div' : motion.div
+
+  const sceneProps = {
+    isDark,
+    lampOn,
+    introDone,
+    dollyActive,
+    steamBurstCount,
+    reducedMotion: Boolean(shouldReduceMotion),
+    onClickLaptop: handleLaptopClick,
+    onClickSkills: handleSkillsClick,
+    onClickLamp: handleLampToggle,
+    onClickMug: handleMugClick,
+    onHoverChange: setHoverLabel,
+  }
 
   return (
     <section
+      ref={sectionRef}
       id="hero"
-      aria-label="Introduction and hero overview"
-      className="relative pt-12 pb-20 md:pt-20 md:pb-28 overflow-hidden bg-dot-pattern"
+      aria-label="Introduction"
+      className="relative min-h-[calc(100vh-72px)] max-md:min-h-[calc(100dvh-64px)] flex flex-col justify-between pt-8 pb-12 sm:pt-12 sm:pb-16 lg:pt-14 lg:pb-14 max-md:pt-4 max-md:pb-6 overflow-x-clip overflow-y-visible"
     >
-      {/* Soft radial accent glows - CSS only */}
+      {/* Subtle faint dot-grid background */}
       <div
-        className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[300px] md:w-[700px] md:h-[400px] bg-accent-1/10 dark:bg-accent-1/15 rounded-full blur-[100px] pointer-events-none -z-10"
         aria-hidden="true"
-      />
-      <div
-        className="absolute top-1/3 right-10 w-[300px] h-[250px] bg-accent-2/10 dark:bg-accent-2/15 rounded-full blur-[90px] pointer-events-none -z-10"
-        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-20 hero-dot-grid opacity-55 dark:opacity-35 max-md:opacity-30"
       />
 
-      <Container>
-        <MotionDiv
-          className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center"
-          initial="hidden"
-          animate="visible"
-          variants={shouldReduceMotion ? {} : heroContainerVariants}
-        >
-          {/* Left Column: Content */}
-          <div className="lg:col-span-7 flex flex-col items-start text-left">
-            {/* Status Badge */}
-            <MotionDiv variants={heroItemVariants} className="mb-6">
-              <Badge variant="success" showDot={true}>
-                {profile.availability?.status || 'Open to work'} · {profile.location}
-              </Badge>
-            </MotionDiv>
+      {/* Slow drifting soft blue/neutral glow (desktop only) */}
+      <motion.div
+        aria-hidden="true"
+        style={shouldReduceMotion ? undefined : { y: glowY }}
+        className="hidden md:block pointer-events-none absolute -top-20 inset-x-0 mx-auto max-w-4xl h-[440px] -z-10 will-change-transform"
+      >
+        <div
+          className="w-full h-full rounded-full blur-[120px] opacity-65 dark:opacity-40 hero-glow-drift"
+          style={{
+            background:
+              'radial-gradient(circle, var(--primary-soft) 0%, var(--cream) 55%, transparent 80%)',
+          }}
+        />
+      </motion.div>
 
-            {/* H1 Name */}
-            <MotionDiv variants={heroItemVariants} className="w-full">
-              <h1 className="font-heading font-extrabold text-text tracking-tight mb-3">
-                {profile.name}
-              </h1>
-            </MotionDiv>
-
-            {/* Title / Headline */}
-            <MotionDiv variants={heroItemVariants} className="w-full">
-              <p className="font-heading text-lg sm:text-xl md:text-2xl font-semibold text-accent-1 dark:text-accent-2 mb-4">
-                {profile.headline}
-              </p>
-            </MotionDiv>
-
-            {/* Hero Statement */}
-            <MotionDiv variants={heroItemVariants} className="w-full">
-              <p className="text-lg sm:text-xl text-text font-normal leading-relaxed mb-3">
-                {profile.statement}
-              </p>
-            </MotionDiv>
-
-            {/* Hero Supporting Line */}
-            <MotionDiv variants={heroItemVariants} className="w-full">
-              <p className="text-base sm:text-lg text-text-muted leading-relaxed mb-6 max-w-2xl">
-                {profile.supportingLine}
-              </p>
-            </MotionDiv>
-
-            {/* Roles Sought Chips */}
-            {profile.availability?.roles && (
-              <MotionDiv variants={heroItemVariants} className="w-full mb-8">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs uppercase font-mono tracking-wider text-text-subtle mr-1">
-                    Roles sought:
-                  </span>
-                  {profile.availability.roles.map((role) => (
-                    <Chip key={role} size="sm" className="bg-surface border-border/80">
-                      {role}
-                    </Chip>
-                  ))}
-                </div>
-              </MotionDiv>
-            )}
-
-            {/* Action Buttons & Socials */}
-            <MotionDiv
-              variants={heroItemVariants}
-              className="w-full flex flex-wrap items-center gap-4 pt-2"
-            >
-              <Button
-                variant="primary"
-                size="lg"
-                onClick={() => {
-                  const el = document.getElementById('work')
-                  if (el) el.scrollIntoView({ behavior: 'smooth' })
+      <Container className="relative flex-1 flex flex-col justify-center">
+        <div className="relative flex flex-col lg:flex-row lg:items-center lg:min-h-[540px]">
+          {/* Left Column: Text & Controls (~44% on desktop, above gradient mask) */}
+          <MotionDiv
+            initial={shouldReduceMotion || isMobileViewport ? undefined : { opacity: 0, x: -28 }}
+            animate={
+              shouldReduceMotion || isMobileViewport
+                ? undefined
+                : introDone
+                ? { opacity: 1, x: 0 }
+                : { opacity: 0, x: -28 }
+            }
+            transition={
+              shouldReduceMotion || isMobileViewport
+                ? undefined
+                : { duration: 0.65, delay: 0.25, ease: TRANSITION_EASE }
+            }
+            className="relative z-20 w-full lg:w-[46%] xl:w-[44%] flex flex-col items-start text-left"
+          >
+            {/* Small top tag with blue dot + recruiter status pill */}
+            <div className="mb-5 max-md:mb-3 flex flex-wrap items-center gap-2.5 max-md:gap-2">
+              <span
+                className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full border font-mono text-[11px] uppercase tracking-[0.2em] font-semibold"
+                style={{
+                  backgroundColor: 'var(--primary-soft)',
+                  borderColor: 'var(--primary-border)',
+                  color: 'var(--primary-strong)',
                 }}
-                rightIcon={<LuArrowDown className="w-4 h-4" aria-hidden="true" />}
-                aria-label="View my featured work"
               >
-                View my work
-              </Button>
+                <span
+                  className="w-2 h-2 rounded-full"
+                  style={{ backgroundColor: 'var(--primary-bright)' }}
+                  aria-hidden="true"
+                />
+                {profile.topTag}
+              </span>
+
+              <span
+                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border font-mono text-[11px] font-medium"
+                style={{
+                  backgroundColor: 'var(--accent-soft)',
+                  borderColor: 'var(--accent-border)',
+                  color: 'var(--accent-strong)',
+                }}
+              >
+                <span
+                  className="w-1.5 h-1.5 rounded-full"
+                  style={{ backgroundColor: 'var(--accent)' }}
+                  aria-hidden="true"
+                />
+                {profile.recruiterBadge}
+              </span>
+            </div>
+
+            {/* Headline: "Hi, I'm Fenil." + "I am a" + tilted role tag */}
+            <div className="w-full mb-5 max-md:mb-3.5">
+              <h1 className="font-heading font-extrabold tracking-[-0.035em] text-text leading-[1.04] max-md:text-[clamp(26px,8vw,34px)] max-md:leading-[1.08]">
+                <span className="block mb-3 max-md:mb-2">{profile.greeting}</span>
+                <span className="flex flex-wrap items-center gap-x-4 gap-y-4 max-md:gap-x-2.5 max-md:gap-y-2.5">
+                  <span className="text-text-muted font-bold">{profile.rolePrefix}</span>
+
+                  {/* Slightly tilted notebook-style role tag (settled on real role text) */}
+                  <span className="relative inline-block max-w-full rotate-[-1.5deg] hover:rotate-0 transition-transform duration-300">
+                    <span className="relative z-10 inline-grid max-w-full items-center pl-4 pr-5 sm:pl-5 sm:pr-6 py-3 sm:py-3.5 rounded-2xl bg-surface border border-border-strong shadow-md overflow-hidden theme-transition">
+                      {/* Ruled teal hairline */}
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-x-0 bottom-2 h-px opacity-35"
+                        style={{ backgroundColor: 'var(--primary-bright)' }}
+                      />
+                      {/* Small corner accent dot */}
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-2.5 right-2.5 w-1.5 h-1.5 rounded-full opacity-75"
+                        style={{ backgroundColor: 'var(--accent)' }}
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="col-start-1 row-start-1 invisible h-0 overflow-hidden select-none pointer-events-none font-heading font-bold tracking-[-0.02em] whitespace-nowrap"
+                        style={{ fontSize: 'clamp(1rem, 3.8vw, 1.65rem)' }}
+                      >
+                        {longestRole}
+                      </span>
+                      <span className="sr-only">{currentRole}</span>
+                      {shouldReduceMotion ? (
+                        <span
+                          className="col-start-1 row-start-1 font-heading font-bold tracking-[-0.02em] whitespace-nowrap"
+                          style={{
+                            color: 'var(--primary-strong)',
+                            fontSize: 'clamp(1rem, 3.8vw, 1.65rem)',
+                          }}
+                        >
+                          {currentRole}
+                        </span>
+                      ) : (
+                        <AnimatePresence mode="wait" initial={false}>
+                          <motion.span
+                            key={currentRole}
+                            initial={{ opacity: 0, y: 8 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -8 }}
+                            transition={{ duration: 0.16, ease: TRANSITION_EASE }}
+                            aria-hidden="true"
+                            className="col-start-1 row-start-1 inline-block font-heading font-bold tracking-[-0.02em] whitespace-nowrap will-change-transform"
+                            style={{
+                              color: 'var(--primary-strong)',
+                              fontSize: 'clamp(1rem, 3.8vw, 1.65rem)',
+                            }}
+                          >
+                            {currentRole}
+                          </motion.span>
+                        </AnimatePresence>
+                      )}
+                    </span>
+                  </span>
+                </span>
+              </h1>
+            </div>
+
+            {/* One-line tagline */}
+            <div className="w-full mb-7 max-md:mb-4">
+              <p className="text-base sm:text-lg max-md:text-[13.5px] max-md:leading-[1.5] text-text-muted leading-relaxed max-w-lg">
+                {profile.tagline}
+              </p>
+            </div>
+
+            {/* Pill Slider + Download Resume */}
+            <div className="w-full flex flex-col sm:flex-row sm:items-center gap-3.5 max-md:gap-2.5 mb-5 max-md:mb-3.5">
+              <PillSlider
+                label="slide to start"
+                completedLabel="Opening doors..."
+                onComplete={handleSlideStartComplete}
+              />
 
               <Button
-                href={profile.resumeUrl || '/api/v1/resume/'}
-                download="Fenil_Rami_Resume.pdf"
+                href={profile.resumePath}
+                download={profile.resumeFileName || 'Fenil_Rami_Resume_Updated.pdf'}
                 variant="secondary"
                 size="lg"
-                onClick={() => trackEvent('resume_download', { location: 'hero' })}
-                leftIcon={<LuFileDown className="w-4 h-4" aria-hidden="true" />}
-                aria-label="Download resume"
+                leftIcon={<LuFileDown className="w-4 h-4 text-[var(--primary-strong)]" aria-hidden="true" />}
+                aria-label="Download Resume (PDF)"
+                className="h-14 max-md:h-12 max-md:w-full"
               >
-                Download resume
+                Download Resume
               </Button>
+            </div>
 
-              {/* Social icons */}
-              <div className="flex items-center gap-2 sm:ml-2">
-                <IconButton
-                  href={profile.socials?.find((s) => s.platform === 'GitHub')?.url || 'https://github.com/fenilrami27'}
-                  aria-label="Fenil Rami's GitHub profile"
-                  variant="ghost"
-                  size="md"
-                >
-                  <SiGithub className="w-5 h-5 text-text" aria-hidden="true" />
-                </IconButton>
-
-                <IconButton
-                  href={profile.socials?.find((s) => s.platform === 'LinkedIn')?.url || 'https://www.linkedin.com/in/fenil-rami-67303938a'}
-                  aria-label="Fenil Rami's LinkedIn profile"
-                  variant="ghost"
-                  size="md"
-                >
-                  <FaLinkedin className="w-5 h-5 text-text" aria-hidden="true" />
-                </IconButton>
-
-                <IconButton
-                  href={`mailto:${profile.email}`}
-                  aria-label="Send email to Fenil Rami"
-                  variant="ghost"
-                  size="md"
-                >
-                  <LuMail className="w-5 h-5 text-text" aria-hidden="true" />
-                </IconButton>
-              </div>
-            </MotionDiv>
-          </div>
-
-          {/* Right Column: Profile Card */}
-          <div className="lg:col-span-5 flex justify-center lg:justify-end">
-            <MotionDiv
-              variants={heroItemVariants}
-              className="w-full max-w-sm sm:max-w-md p-5 sm:p-6 rounded-card bg-surface/80 border border-border/90 shadow-xl backdrop-blur-sm relative bento-card"
+            {/* Mono stack row */}
+            <div
+              aria-label="Core stack"
+              className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] sm:text-xs text-text-muted tracking-[0.04em]"
             >
-              {/* Profile Image with Monogram fallback */}
-              <div className="relative aspect-[4/5] w-full rounded-2xl overflow-hidden bg-surface-2 border border-border/80 mb-5 flex items-center justify-center">
-                {profile.photo && !imgError ? (
-                  <img
-                    src={typeof profile.photo === 'object' && profile.photo ? profile.photo.url : profile.photo}
-                    alt={profile.photoAlt || (typeof profile.photo === 'object' && profile.photo?.alt) || 'Fenil Rami - Python Backend & Full Stack Developer'}
-                    srcSet={typeof profile.photo === 'object' && profile.photo?.srcset ? profile.photo.srcset : undefined}
-                    width="400"
-                    height="500"
-                    decoding="async"
-                    onError={() => setImgError(true)}
-                    className="w-full h-full object-cover object-top transition-transform duration-500 hover:scale-[1.02]"
-                  />
-                ) : (
-                  // Monogram avatar (initials FR on gradient)
-                  <div className="w-full h-full accent-gradient-bg flex flex-col items-center justify-center p-6 text-center text-white">
-                    <div className="w-24 h-24 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center font-heading font-extrabold text-4xl mb-4 border border-white/20">
-                      FR
-                    </div>
-                    <p className="font-heading font-bold text-xl">Fenil Rami</p>
-                    <p className="text-xs uppercase tracking-widest text-white/80 font-mono mt-1">
-                      Full Stack Engineer
-                    </p>
-                  </div>
+              {HERO_MONO_STACK.map((item, idx) => (
+                <React.Fragment key={item}>
+                  <span className="text-text font-medium">{item}</span>
+                  {idx < HERO_MONO_STACK.length - 1 && (
+                    <span aria-hidden="true" style={{ color: 'var(--accent)' }}>
+                      ·
+                    </span>
+                  )}
+                </React.Fragment>
+              ))}
+            </div>
+
+            {/* Compact About me text link + Contact icon row */}
+            <div className="w-full flex flex-wrap items-center gap-x-6 gap-y-3">
+              <button
+                type="button"
+                onClick={() => scrollToSection('about')}
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--primary-strong)] hover:underline underline-offset-4 py-1 max-md:min-h-[40px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] rounded"
+              >
+                <span>About me</span>
+                <LuArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+
+              <span aria-hidden="true" className="hidden sm:inline-block h-4 w-px bg-border" />
+
+              <ContactIconRow size="sm" />
+            </div>
+          </MotionDiv>
+
+          {/* Right Column: Interactive Developer Desk (~60% width on desktop, full width below on mobile) */}
+          <MotionDiv
+            initial={shouldReduceMotion ? undefined : { opacity: 0, x: 24 }}
+            animate={
+              shouldReduceMotion
+                ? undefined
+                : introDone
+                ? { opacity: 1, x: 0 }
+                : { opacity: 0, x: 24 }
+            }
+            transition={{ duration: 0.75, delay: 0.08, ease: TRANSITION_EASE }}
+            style={
+              shouldReduceMotion
+                ? undefined
+                : { scale: deskScale, y: deskY, opacity: deskOpacity }
+            }
+            className="relative z-10 w-full mt-10 max-md:mt-5 lg:mt-0 lg:w-[60%] lg:ml-auto h-[320px] max-md:h-[220px] sm:h-[390px] lg:h-[520px] xl:h-[560px] rounded-[28px] max-md:rounded-2xl overflow-hidden select-none will-change-transform"
+          >
+            {/* Keyboard-only accessible buttons mirroring 3D desk hotspots */}
+            <div className="sr-only focus-within:not-sr-only focus-within:absolute focus-within:top-3 focus-within:left-6 focus-within:z-40 focus-within:flex focus-within:flex-wrap focus-within:gap-2">
+              <button
+                type="button"
+                onClick={handleLaptopClick}
+                className="px-3 py-1.5 rounded-full bg-surface text-text border-2 border-[var(--primary)] text-xs font-mono shadow-md focus:outline-none"
+              >
+                View projects
+              </button>
+              <button
+                type="button"
+                onClick={handleSkillsClick}
+                className="px-3 py-1.5 rounded-full bg-surface text-text border-2 border-[var(--primary)] text-xs font-mono shadow-md focus:outline-none"
+              >
+                Open skills book
+              </button>
+              <button
+                type="button"
+                onClick={handleLampToggle}
+                aria-pressed={lampOn}
+                className="px-3 py-1.5 rounded-full bg-surface text-text border-2 border-[var(--primary)] text-xs font-mono shadow-md focus:outline-none"
+              >
+                Toggle lamp
+              </button>
+              <button
+                type="button"
+                onClick={handleMugClick}
+                className="px-3 py-1.5 rounded-full bg-surface text-text border-2 border-[var(--primary)] text-xs font-mono shadow-md focus:outline-none"
+              >
+                Mug steam
+              </button>
+            </div>
+
+            {/* Visual 3D Canvas (desktop) or Lightweight SVG/CSS Fallback */}
+            <div
+              aria-hidden="true"
+              className={`relative w-full h-full ${hoverLabel ? 'cursor-pointer' : ''}`}
+            >
+              {use3DDesk ? (
+                <Suspense fallback={<DeveloperDeskFallback {...sceneProps} />}>
+                  <LazyDeveloperDesk3D {...sceneProps} paused={scenePaused} />
+                </Suspense>
+              ) : (
+                <DeveloperDeskFallback {...sceneProps} />
+              )}
+
+              {/* Subtle vignette + narrow left-edge fade mask for seamless merge */}
+              <div
+                className="pointer-events-none hidden lg:block absolute inset-y-0 left-0 w-16 z-10"
+                style={{
+                  background:
+                    'linear-gradient(to right, var(--bg) 0%, transparent 100%)',
+                }}
+              />
+              <div
+                className="pointer-events-none absolute inset-0 z-10 rounded-[28px]"
+                style={{
+                  boxShadow: isDark
+                    ? 'inset 0 0 64px rgba(14, 20, 36, 0.58)'
+                    : 'inset 0 0 48px rgba(246, 248, 252, 0.48)',
+                }}
+              />
+
+              {/* Hover tooltip badge for 3D objects */}
+              <AnimatePresence>
+                {hoverLabel && (
+                  <motion.div
+                    key={hoverLabel}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 4 }}
+                    transition={{ duration: 0.16 }}
+                    className="pointer-events-none absolute top-4 right-4 z-20 px-3 py-1.5 rounded-full bg-surface/95 border border-border-strong shadow-md font-mono text-[11px] uppercase tracking-[0.12em] text-text"
+                  >
+                    {hoverLabel}
+                  </motion.div>
                 )}
+              </AnimatePresence>
 
-                {/* Subtle availability pill inside photo */}
-                <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between px-3.5 py-2 rounded-xl bg-bg-elevated/90 backdrop-blur-md border border-border/80 shadow-md">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
-                    <span className="text-xs font-medium text-text">Ahmedabad, India</span>
-                  </div>
-                  <span className="text-[11px] font-mono text-accent-1 dark:text-accent-2 font-semibold">
-                    SGPA 8.77
-                  </span>
-                </div>
+              {/* Subtle interaction legend pill with AA contrast in both themes */}
+              <div className="pointer-events-none absolute bottom-3 right-4 z-20 hidden sm:flex items-center">
+                <span className="px-3 py-1 rounded-full bg-surface/90 backdrop-blur-sm border border-border shadow-sm font-mono text-[10px] uppercase tracking-[0.14em] text-text-muted">
+                  Click: Laptop · Skills Book · Lamp · Mug
+                </span>
               </div>
+            </div>
+          </MotionDiv>
+        </div>
 
-              {/* Quick Meta under image */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono uppercase text-text-subtle">Current Internship</span>
-                  <span className="text-xs font-semibold text-text">Vibe Tech Labs</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono uppercase text-text-subtle">Core Focus</span>
-                  <span className="text-xs font-semibold text-text">Django 5 + React ERP Systems</span>
-                </div>
-              </div>
-            </MotionDiv>
+        {/* Bottom Indicator Bar: rises from bottom/sides after introDone */}
+        <MotionDiv
+          initial={shouldReduceMotion ? undefined : { opacity: 0, y: 18 }}
+          animate={
+            shouldReduceMotion
+              ? undefined
+              : introDone
+              ? { opacity: 1, y: 0 }
+              : { opacity: 0, y: 18 }
+          }
+          transition={{ duration: 0.6, delay: 0.25, ease: TRANSITION_EASE }}
+          className="mt-10 pt-5 border-t border-border flex flex-wrap items-center justify-between gap-4"
+        >
+          <button
+            type="button"
+            onClick={() => scrollToSection('doors')}
+            className="inline-flex items-center gap-2.5 font-mono text-xs uppercase tracking-[0.2em] text-text-muted hover:text-[var(--primary-strong)] transition-colors min-h-[44px]"
+          >
+            <LuArrowDown
+              className="w-4 h-4 animate-bounce"
+              style={{ color: 'var(--primary)' }}
+              aria-hidden="true"
+            />
+            <span>Scroll to start</span>
+          </button>
+
+          <div
+            className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.18em] font-medium"
+            style={{ color: 'var(--primary-strong)' }}
+          >
+            <span className="relative flex h-2 w-2" aria-hidden="true">
+              <span
+                className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75"
+                style={{ backgroundColor: 'var(--accent)' }}
+              />
+              <span
+                className="relative inline-flex rounded-full h-2 w-2"
+                style={{ backgroundColor: 'var(--accent)' }}
+              />
+            </span>
+            <span>{profile.availabilityLabel}</span>
           </div>
         </MotionDiv>
-
-        {/* Static Row of Technology Icon Chips (no marquee) */}
-        <div className="mt-14 pt-8 border-t border-border/60">
-          <p className="text-xs font-mono uppercase tracking-wider text-text-subtle mb-4">
-            Core Technology Toolkit
-          </p>
-          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-            {techStackRow.map((tech) => (
-              <Chip
-                key={tech.name}
-                size="md"
-                icon={<TechIcon iconName={tech.iconName} className="w-4 h-4" />}
-                className="bg-surface/70 hover:border-accent-1/40 hover:bg-surface-2 transition-all"
-              >
-                {tech.name}
-              </Chip>
-            ))}
-          </div>
-        </div>
       </Container>
+
+      {/* Interactive 3D-cover Skills Book Modal */}
+      <SkillsBookModal isOpen={skillsOpen} onClose={() => setSkillsOpen(false)} />
     </section>
   )
 }

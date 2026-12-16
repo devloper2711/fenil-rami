@@ -1,91 +1,74 @@
 import React, { useState, useMemo } from 'react'
+import { Link } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
-import { LuSearch } from 'react-icons/lu'
-import { useProjects } from '../hooks/usePortfolio'
+import { LuSearch, LuArrowUpRight, LuArrowLeft, LuLock } from 'react-icons/lu'
+import { doorAccentStyles, doors, projects, siteMeta } from '../data/content'
 import { Container } from '../components/ui/Container'
-import { ProjectCard } from '../components/ui/ProjectCard'
-import { EmptyState } from '../components/ui/EmptyState'
-import { Skeleton } from '../components/ui/Skeleton'
+import { Card } from '../components/ui/Card'
+import { Chip } from '../components/ui/Chip'
 import { Button } from '../components/ui/Button'
 
-const FILTER_TYPES = ['All', 'Full Stack', 'Frontend', 'Backend', 'Website']
-
 export default function Projects() {
-  const { data: projects = [], isLoading } = useProjects()
   const [searchQuery, setSearchQuery] = useState('')
-  const [selectedType, setSelectedType] = useState('All')
-  const [sortBy, setSortBy] = useState('featured') // 'featured' or 'newest'
+  const [selectedDoor, setSelectedDoor] = useState('All')
+
+  const filterOptions = useMemo(() => {
+    return [{ slug: 'All', title: 'All' }, ...doors.map((d) => ({ slug: d.slug, title: d.title }))]
+  }, [])
 
   const filteredProjects = useMemo(() => {
-    return projects
-      .filter((project) => {
-        // Only published
-        if (!project.isPublished) return false
-
-        // Type filter
-        if (selectedType !== 'All' && project.type !== selectedType) {
-          return false
-        }
-
-        // Search query
-        if (searchQuery.trim()) {
-          const q = searchQuery.toLowerCase().trim()
-          const matchesTitle = project.title.toLowerCase().includes(q)
-          const matchesOneLiner = project.oneLiner.toLowerCase().includes(q)
-          const matchesStack = project.stack?.some((s) => s.toLowerCase().includes(q))
-          return matchesTitle || matchesOneLiner || matchesStack
-        }
-
-        return true
-      })
-      .sort((a, b) => {
-        if (sortBy === 'featured') {
-          if (a.isFeatured && !b.isFeatured) return -1
-          if (!a.isFeatured && b.isFeatured) return 1
-          return (a.order || 0) - (b.order || 0)
-        }
-        // 'newest'
-        return (a.order || 0) - (b.order || 0)
-      })
-  }, [projects, selectedType, searchQuery, sortBy])
+    return projects.filter((project) => {
+      if (selectedDoor !== 'All' && !project.doors?.includes(selectedDoor)) {
+        return false
+      }
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase().trim()
+        const matchTitle = project.title.toLowerCase().includes(q)
+        const matchSummary = project.oneLiner.toLowerCase().includes(q)
+        const matchStack = project.stack?.some((s) => s.toLowerCase().includes(q))
+        return matchTitle || matchSummary || matchStack
+      }
+      return true
+    })
+  }, [selectedDoor, searchQuery])
 
   return (
     <>
       <Helmet>
-        <title>Projects - Fenil Rami</title>
+        <title>Projects — Fenil Rami</title>
         <meta
           name="description"
-          content="Explore enterprise ERP systems, university portals, and full-stack projects engineered by Fenil Rami with Django and React."
+          content="Explore all projects built by Fenil Rami across Python, Django, React.js, ERP systems, HRMS, and AI automation."
         />
-        <link rel="canonical" href="https://fenilrami.com/projects" />
-        <meta property="og:title" content="Projects - Fenil Rami" />
-        <meta
-          property="og:description"
-          content="Explore enterprise ERP systems, university portals, and full-stack projects engineered by Fenil Rami with Django and React."
-        />
-        <meta property="og:url" content="https://fenilrami.com/projects" />
-        <meta property="og:image" content="https://fenilrami.com/og-image.png" />
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content="Projects - Fenil Rami" />
-        <meta
-          name="twitter:description"
-          content="Explore enterprise ERP systems, university portals, and full-stack projects engineered by Fenil Rami with Django and React."
-        />
-        <meta name="twitter:image" content="https://fenilrami.com/og-image.png" />
+        <meta property="og:title" content="Projects — Fenil Rami" />
+        <meta property="og:image" content={siteMeta.ogImage} />
       </Helmet>
 
-      <section className="py-14 sm:py-20 border-b border-border/80 bg-surface/30">
+      <section className="py-14 sm:py-20 border-b border-border">
         <Container>
+          <div className="mb-6">
+            <Button
+              to="/#doors"
+              variant="secondary"
+              size="sm"
+              leftIcon={<LuArrowLeft className="w-4 h-4" aria-hidden="true" />}
+            >
+              Back to the doors
+            </Button>
+          </div>
+
           <div className="max-w-2xl">
-            <p className="font-mono text-xs uppercase tracking-wider text-accent-1 dark:text-accent-2 mb-2">
-              Work &amp; Case Studies
+            <p
+              className="font-mono text-[11px] uppercase tracking-[0.22em] font-semibold mb-3"
+              style={{ color: 'var(--primary-strong)' }}
+            >
+              Project Directory
             </p>
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-text mb-4">
-              All projects
+            <h1 className="font-heading text-4xl sm:text-5xl font-extrabold tracking-[-0.03em] text-text mb-4">
+              All Projects
             </h1>
             <p className="text-base sm:text-lg text-text-muted leading-relaxed">
-              A complete catalog of business systems, frontend applications, and full-stack
-              solutions built with Django, React, and PostgreSQL.
+              Full stack applications, pharmaceutical ERP modules, Django backends, client portals, and AI workflows.
             </p>
           </div>
         </Container>
@@ -93,15 +76,14 @@ export default function Projects() {
 
       <section className="py-12 md:py-16">
         <Container>
-          {/* Controls: Search, Type filter, Sort */}
-          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 mb-10">
-            {/* Search input */}
+          {/* Search & Door Filter */}
+          <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 mb-10">
             <div className="relative flex-1 max-w-md">
               <label htmlFor="project-search" className="sr-only">
-                Search projects by keyword, technology or title
+                Search projects by title, summary, or technology
               </label>
               <LuSearch
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-subtle"
+                className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted"
                 aria-hidden="true"
               />
               <input
@@ -109,92 +91,131 @@ export default function Projects() {
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search projects (e.g. Django, ERP, React)..."
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-surface border border-border text-text placeholder:text-text-subtle text-sm transition-colors focus-visible:outline-none min-h-[44px]"
+                placeholder="Search projects (e.g. Django, ERP, React, AI)..."
+                className="w-full pl-11 pr-4 py-3 rounded-full bg-surface border border-border text-text placeholder:text-text-muted text-sm focus-visible:outline-none focus-visible:border-[var(--primary)] min-h-[44px]"
               />
             </div>
 
-            {/* Sort & Filter Controls */}
-            <div className="flex flex-wrap items-center gap-3">
-              {/* Type Filter Chips */}
-              <div
-                className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-surface border border-border"
-                role="group"
-                aria-label="Filter projects by technology type"
-              >
-                {FILTER_TYPES.map((type) => (
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by door">
+              {filterOptions.map((opt) => {
+                const active = selectedDoor === opt.slug
+                return (
                   <button
-                    key={type}
+                    key={opt.slug}
                     type="button"
-                    onClick={() => setSelectedType(type)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all min-h-[36px] flex items-center ${
-                      selectedType === type
-                        ? 'accent-gradient-bg text-white shadow-sm'
-                        : 'text-text-muted hover:text-text hover:bg-surface-2'
+                    onClick={() => setSelectedDoor(opt.slug)}
+                    aria-pressed={active}
+                    className={`px-4 py-2 rounded-full text-xs font-mono transition-colors min-h-[40px] border ${
+                      active
+                        ? 'bg-[var(--primary)] text-[var(--primary-text)] border-transparent font-semibold'
+                        : 'bg-surface text-text-muted border-border hover:text-text hover:border-[var(--primary-border)]'
                     }`}
-                    aria-pressed={selectedType === type}
                   >
-                    {type}
+                    {opt.title}
                   </button>
-                ))}
-              </div>
-
-              {/* Sort Dropdown */}
-              <div className="relative inline-flex items-center">
-                <label htmlFor="project-sort" className="sr-only">
-                  Sort projects
-                </label>
-                <select
-                  id="project-sort"
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
-                  className="px-3.5 py-2 rounded-xl bg-surface border border-border text-text text-xs font-medium focus-visible:outline-none min-h-[44px] cursor-pointer"
-                >
-                  <option value="featured">Sort: Featured first</option>
-                  <option value="newest">Sort: Chronological</option>
-                </select>
-              </div>
+                )
+              })}
             </div>
           </div>
 
-          {/* Project Grid */}
-          {isLoading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {[1, 2, 3].map((n) => (
-                <div key={n} className="rounded-card border border-border p-6 space-y-4">
-                  <Skeleton className="h-44 w-full rounded-xl" />
-                  <Skeleton className="h-6 w-3/4 rounded-lg" />
-                  <Skeleton className="h-16 w-full rounded-lg" />
-                </div>
-              ))}
-            </div>
-          ) : filteredProjects.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredProjects.map((project) => (
-                <ProjectCard
-                  key={project.slug}
-                  project={project}
-                  tier={project.tier || 'featured'}
-                />
-              ))}
-            </div>
+          {filteredProjects.length === 0 ? (
+            <Card className="p-12 text-center">
+              <p className="font-heading text-xl font-bold text-text mb-2">No matching projects</p>
+              <p className="text-sm text-text-muted mb-6">
+                Try clearing the search query or selecting &ldquo;All&rdquo;.
+              </p>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setSearchQuery('')
+                  setSelectedDoor('All')
+                }}
+              >
+                Reset filters
+              </Button>
+            </Card>
           ) : (
-            <EmptyState
-              title="No projects match your criteria"
-              description="Try adjusting your search terms or clearing the selected type filter."
-              action={
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
-                    setSearchQuery('')
-                    setSelectedType('All')
-                  }}
-                >
-                  Clear filters
-                </Button>
-              }
-            />
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 max-md:grid-cols-2 max-md:gap-2.5 gap-6">
+              {filteredProjects.map((project) => {
+                const accent = doorAccentStyles[project.accentKey] || doorAccentStyles.backend
+                const badgeColor =
+                  project.accentKey === 'erp' ? 'var(--primary-strong)' : accent.inkVar || accent.cssVar
+                return (
+                  <Card
+                    key={project.slug}
+                    as="article"
+                    className={`group p-6 max-md:p-3 max-md:rounded-2xl flex flex-col justify-between min-w-0 ${
+                      project.featured ? 'max-md:col-span-2' : ''
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-3 max-md:gap-1.5 mb-4 max-md:mb-2">
+                        <div
+                          className="w-11 h-11 max-md:w-8 max-md:h-8 rounded-xl max-md:rounded-lg border flex items-center justify-center font-heading font-extrabold text-sm max-md:text-xs shrink-0"
+                          style={{
+                            backgroundColor: accent.tintVar,
+                            borderColor: accent.borderVar,
+                            color: badgeColor,
+                          }}
+                        >
+                          {project.initial}
+                        </div>
+                        <div className="flex items-center gap-2 max-md:gap-1 flex-wrap justify-end">
+                          {project.badge && (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-surface-2 border border-[var(--accent-border)] font-mono text-[10px] max-md:text-[11px] uppercase tracking-wider font-semibold text-text">
+                              <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: 'var(--accent)' }} aria-hidden="true" />
+                              {project.badge}
+                            </span>
+                          )}
+                          <span className="font-mono text-[10px] max-md:hidden uppercase tracking-widest text-text-muted">
+                            {project.doors?.join(' · ')}
+                          </span>
+                        </div>
+                      </div>
+
+                      <p
+                        className="font-mono text-[11px] uppercase tracking-[0.14em] font-semibold mb-1.5 max-md:mb-1"
+                        style={{ color: badgeColor }}
+                      >
+                        {project.role}
+                      </p>
+                      <h2 className="font-heading text-xl max-md:text-sm font-bold text-text group-hover:text-[var(--primary-strong)] transition-colors mb-2.5 max-md:mb-1.5 leading-snug">
+                        <Link to={`/projects/${project.slug}`}>{project.title}</Link>
+                      </h2>
+
+                      <p className="text-sm max-md:text-[11.5px] text-text-muted leading-relaxed mb-5 max-md:mb-3">
+                        {project.oneLiner}
+                      </p>
+                    </div>
+
+                    <div>
+                      <div className="flex flex-wrap gap-1.5 max-md:gap-1 mb-5 max-md:mb-3">
+                        {project.stack.map((tech) => (
+                          <Chip key={tech} size="sm">
+                            {tech}
+                          </Chip>
+                        ))}
+                      </div>
+
+                      <div className="pt-4 max-md:pt-2.5 border-t border-border flex items-center justify-between">
+                        <Link
+                          to={`/projects/${project.slug}`}
+                          className="inline-flex items-center gap-1.5 font-mono text-xs max-md:text-[11px] uppercase tracking-wider font-semibold transition-colors min-h-[36px]"
+                          style={{ color: badgeColor }}
+                        >
+                          <span>Case study</span>
+                          <LuArrowUpRight className="w-4 h-4" aria-hidden="true" />
+                        </Link>
+                        {project.privacyNote && (
+                          <LuLock className="w-3.5 h-3.5 text-text-muted" aria-hidden="true" />
+                        )}
+                      </div>
+                    </div>
+                  </Card>
+                )
+              })}
+            </div>
           )}
         </Container>
       </section>
